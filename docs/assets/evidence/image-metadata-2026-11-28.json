@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-28",
+  "applicationCommit": "aa9b448",
+  "environment": {
+    "node": "22.23.2",
+    "postgres": "17.9",
+    "tusd": "2.10.3",
+    "composeProject": "isolated with new volumes"
+  },
+  "browser": {
+    "width": 64,
+    "height": 40,
+    "absenceDisplayed": true,
+    "originalLoaded": true,
+    "focusRestored": true
+  },
+  "apiAndRecovery": {
+    "retainedTusBytes": 271,
+    "metadata": [
+      {
+        "state": "SUCCEEDED",
+        "result": {
+          "width": 72,
+          "height": 48,
+          "capturedAt": "2024-02-29T12:30:45"
+        }
+      },
+      {
+        "state": "SUCCEEDED",
+        "result": {
+          "width": 100,
+          "height": 60,
+          "capturedAt": null
+        }
+      },
+      {
+        "state": "FAILED",
+        "result": null
+      }
+    ],
+    "before": [
+      {
+        "kind": "image-metadata",
+        "state": "RUNNING",
+        "fence": 1,
+        "attempts": 1,
+        "error": null
+      },
+      {
+        "kind": "thumbnail",
+        "state": "SUCCEEDED",
+        "fence": 1,
+        "attempts": 1,
+        "error": null
+      }
+    ],
+    "after": [
+      {
+        "kind": "image-metadata",
+        "state": "SUCCEEDED",
+        "fence": 2,
+        "attempts": 2,
+        "error": null
+      },
+      {
+        "kind": "thumbnail",
+        "state": "SUCCEEDED",
+        "fence": 1,
+        "attempts": 1,
+        "error": null
+      }
+    ],
+    "audit": [
+      {
+        "kind": "image-metadata",
+        "count": 1
+      },
+      {
+        "kind": "thumbnail",
+        "count": 1
+      }
+    ],
+    "db": {
+      "originals": 4,
+      "thumbnails": 3,
+      "derivedBytes": "670",
+      "originalBytes": "481572",
+      "used": "482242",
+      "reserved": "0"
+    },
+    "privateRead": 404,
+    "anonymousRead": 401,
+    "privateRetry": 404
+  },
+  "browserRetry": {
+    "transientTimeouts": 3,
+    "httpStatus": 202,
+    "revision": 1,
+    "metadataAttempts": 4,
+    "thumbnailAttempts": 1,
+    "thumbnailObjects": 1,
+    "metadataSuccessAudits": 1,
+    "thumbnailSuccessAudits": 1,
+    "originalWidthBefore": 320,
+    "originalWidthAfter": 320
+  }
+}

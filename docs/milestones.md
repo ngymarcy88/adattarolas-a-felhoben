@@ -178,12 +178,14 @@ Ez egy kezdeti vertikális szelet. Az egyszeri PUT-tal vagy teljes fájl retry-j
 
 **Függőség:** SZD2-2 processor-alapjai; SZD2-3-mal közös november 6-i kapu, részben párhuzamosan készíthető.
 
-- [ ] Előnézet és képadatkinyerés ugyanazon processor-interfészen; eredményenként azonosítható processor-verzió.
-- [ ] Képméret és rendelkezésre álló készítési idő kezelése; hiányzó metadata szabályos eredmény, sérült/dekódolhatatlan kép elkülönített hiba.
-- [ ] Tartós job-állapot, biztonságos munkafoglalás, retry és félbemaradt munka recoveryja worker-újraindítás után.
-- [ ] Ismételt munkavégrehajtásból nem keletkezik második eredmény/preview vagy dupla kvótaterhelés.
-- [ ] Csak a hibás lépés újrapróbálása a UI-ról; eredeti és sikeres másik eredmény közben elérhető.
+- [x] Előnézet és képadatkinyerés ugyanazon processor-interfészen, eredményenként azonosítható processor-verzióval.
+- [x] A képméret és a rendelkezésre álló készítési idő megjelenik. A hiányzó időpont szabályos eredmény, a sérült kép külön hibát ad.
+- [x] Tartós job, aktuális fence, retry és a félbemaradt képadat-feladat visszavétele tényleges worker-újraindítás után.
+- [x] Az ismételt képadat-feladatból egy eredmény és egy audit lett. A sikeres kiskép és kvótája változatlanul elérhető maradt.
+- [x] Csak a hibás lépés újrapróbálása a UI-ról. A böngészős képadat-retry után az eredeti és az első kiskép használható maradt.
 - [ ] Decoder erőforráskorlátok, derived ownership és metadata privacy ellenőrzése.
+
+A 2026. november 28-i próba igazolta a képadat tulajdonosi elhatárolását, a futó job helyreállítását és az elszámolást. [Tesztriport](04_quality/test_report.md#két-képfeldolgozó-worker-helyreállítás-és-tiszta-telepítés--2026-11-28).
 
 **Unit evidence:** job/result egyediség, külön retry, hiányzó metadata, owner boundary, derived accounting. **Valós elfogadás:** tényleges worker leállítása/felállítása és ismételt job mellett ugyanannyi helyes objektum/eredmény és helyes használat; UI-ból követhető recovery. **Dolgozat:** import/feldolgozás állapotai, szekvencia és saját döntések, működő képekkel.
 
