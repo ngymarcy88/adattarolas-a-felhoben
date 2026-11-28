@@ -6,6 +6,10 @@ Accepted – tervezési döntés; 2026-10-29.
 
 ## Implementation status
 
+**Képadatok kiegészítése, 2026-11-28.** Az `image-metadata@1.0.0` ugyanazt az izolált Sharp-dekódert és workerenként egy aktív feldolgozási helyet használja. A confirm mindkét jobot egy tranzakcióban ütemezi. A képadat-feladat a nyers pixelméretet és az EXIF DateTimeOriginal mezőt adja vissza, időzóna és egyéb EXIF-mezők nélkül. A hiányzó vagy érvénytelen dátum `null`. A nagy előnézetben a tulajdonos külön állapotot és újrapróbálási lehetőséget kap az átmeneti képadathibákhoz.
+
+A második objektumtároló-artifact helyett három típusos PostgreSQL-mező tárolja az eredményt a verziózott job sorában. Így az aktuális fence mellett egy tranzakcióban zárható az eredmény és az audit, objektumírás és foglalás nélkül. A kiskép önálló objektumírási és kvótafolyamatot használ. A régi képekhez nincs automatikus visszamenőleges ütemezés. Az eredeti fájl megőrzi a bemeneti adatokat.
+
 **Részben implementált alap, 2026-10-29:** job/attempt/result séma, storage I/O, közös TypeScript `Processor` és explicit hívható `ThumbnailProcessor` elkészült. Root lockfile-ban pontos Sharp **0.35.5**, WSL Linux x64 runtime: libvips **8.18.7**, libwebp **1.6.0**. 2026-10-30 óta explicit tranzakciós processing-state/publication service is van, derived-könyveléssel; a state-service FilesModule-regisztrációja és a confirmból tartós jobbeszúrás2026-10-31 óta implementált; worker/dekóder-indítás vagy új HTTP API nincs. A galéria továbbra is eredetit mutat. A metadata-processor későbbi szelet.
 
 ## Context

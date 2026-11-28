@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/app-config';
 import type { DerivedObject, FileObject, Prisma, ProcessingAttempt, ProcessingJob } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { derivedStorageKey, originalStorageKey } from '../storage/storage-key';
+import { imageMetadataPolicy, validImageMetadata, type ImageMetadataResult } from './thumbnail-processor';
 import { PROCESSING_FAILURE_CODES, ProcessingStateError, type CandidateMetadata, type Claim,
   type ProcessingFailureCode, type ProcessingPolicy, type ProcessingSource, type Reservation } from './processing-state.types';
 export { ProcessingStateError } from './processing-state.types';
@@ -31,8 +32,9 @@ export class ProcessingStateService {
   private readonly policy: ProcessingPolicy;
   private readonly allowedMimeTypes: readonly string[];
   private readonly maxUploadBytes: number;
-  constructor(private readonly prisma: PrismaService, config: ConfigService, policy: ProcessingPolicy) {
-    if (!policy || policy.key !== 'thumbnail' || policy.version !== '1.0.0' ||
+  constructor(private readonly prisma: PrismaService, config: ConfigService, policy: ProcessingPolicy,
+    private readonly metadataState?: ProcessingStateService) {
+    if (!policy || !['thumbnail', imageMetadataPolicy.key].includes(policy.key) || policy.version !== '1.0.0' ||
         typeof policy.implementationFingerprint !== 'string' || !this.matches(hash, policy.implementationFingerprint) ||
         !Array.isArray(policy.supportedMimeTypes) || policy.supportedMimeTypes.length !== supported.length ||
         new Set(policy.supportedMimeTypes).size !== supported.length || policy.supportedMimeTypes.some((mime) => !supported.includes(mime))) {
@@ -157,7 +159,9 @@ export class ProcessingStateService {
     if (file.status !== 'ACTIVE' || file.deletedAt !== null || !file.detectedMimeType ||
         file.mimeType !== file.detectedMimeType || !this.policy.supportedMimeTypes.includes(file.detectedMimeType) ||
         !this.allowedMimeTypes.includes(file.detectedMimeType)) return null;
-    return this.ensureJob(tx, file);
+    const primary = await this.ensureJob(tx, file);
+    if (this.metadataState) await this.metadataState.ensureJob(tx, file);
+    return primary;
   }
 
   private async ensureJob(tx: Tx, file: FileObject): Promise<ProcessingJob> {
@@ -323,6 +327,7 @@ export class ProcessingStateService {
   }
 
   async reserve(claim: Claim, input: CandidateMetadata): Promise<Reservation> {
+    if (this.policy.key !== 'thumbnail') error('PROCESSING_POLICY_MISMATCH');
     claim = this.snapshotClaim(claim); const candidate = this.candidate(input);
     return this.locked(claim.ownerId, claim.fileId, claim.jobId, async (tx, view) => {
       const job = this.job(view);
@@ -360,6 +365,29 @@ export class ProcessingStateService {
         outputBytes: bytes, reservedBytes: bytes, writeStartedAt: now, updatedAt: now } });
       await tx.user.update({ where: { id: claim.ownerId }, data: { reservedStorageBytes: { increment: bytes }, updatedAt: now } });
       await this.beforeCommit(tx, live.deadline); return { kind: 'reserved', attempt: reserved };
+    });
+  }
+
+  async finalizeImageMetadata(claim: Claim, output: ImageMetadataResult): Promise<void> {
+    claim = this.snapshotClaim(claim);
+    if (this.policy.key !== imageMetadataPolicy.key || output.kind !== 'metadata' ||
+        output.implementationFingerprint !== this.policy.implementationFingerprint || !validImageMetadata(output)) {
+      error('PROCESSING_POLICY_MISMATCH');
+    }
+    const { width, height, capturedAt } = output;
+    await this.locked(claim.ownerId, claim.fileId, claim.jobId, async (tx, view) => {
+      const now = await this.now(tx);
+      const { attempt, deadline } = this.live(view, claim, now);
+      if (attempt.phase !== 'PREPARING' || !attempt.sourceSha256) error('PROCESSING_STATE_CONFLICT');
+      await this.retire(tx, attempt, now);
+      await tx.processingJob.update({ where: { id: claim.jobId }, data: {
+        state: 'SUCCEEDED', leaseOwner: null, leaseUntil: null, nextAttemptAt: null, lastErrorCode: null,
+        retryable: false, finishedAt: now, updatedAt: now, imageWidth: width, imageHeight: height, imageCapturedAt: capturedAt,
+      } });
+      await tx.auditEvent.create({ data: { actorUserId: claim.ownerId, action: 'PROCESSING_SUCCEEDED', resourceType: 'FILE_OBJECT',
+        resourceId: claim.fileId, requestId: randomUUID(), metadata: { jobId: claim.jobId, attemptId: claim.attemptId,
+          processorKey: this.policy.key, processorVersion: this.policy.version }, createdAt: now } });
+      await this.beforeCommit(tx, deadline);
     });
   }
 

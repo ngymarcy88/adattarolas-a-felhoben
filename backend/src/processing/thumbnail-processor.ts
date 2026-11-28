@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import sharp from 'sharp';
 import { detectImageMime } from '../files/image-signature';
 import { PROCESSOR_ERROR_CODES, ProcessorError, type ProcessorErrorCode } from './processor-error';
-import type { ArtifactProcessorResult, Processor } from './processor.interface';
+import type { ArtifactProcessorResult, Processor, ProcessorResult } from './processor.interface';
 import profile from './thumbnail-policy.json';
 import { assertWebpOutput } from './webp-output';
 
@@ -25,14 +25,34 @@ const errors = new Set<string>(PROCESSOR_ERROR_CODES);
 /** Scheduling reads the same version/build identity without constructing or invoking a decoder. */
 export const thumbnailProcessingPolicy = Object.freeze({ key: policy.key, version: policy.version,
   implementationFingerprint: fingerprint, supportedMimeTypes: policy.supportedMimeTypes });
+export const imageMetadataPolicy = Object.freeze({ ...thumbnailProcessingPolicy, key: 'image-metadata',
+  implementationFingerprint: createHash('sha256').update(fingerprint + ':image-metadata@1.0.0').digest('hex') });
+
+export interface ImageMetadataResult extends ProcessorResult {
+  readonly kind: 'metadata';
+  readonly width: number;
+  readonly height: number;
+  readonly capturedAt: string | null;
+}
+
+export function validImageMetadata(value: { width: unknown; height: unknown; capturedAt: unknown }): boolean {
+  const { width, height, capturedAt } = value;
+  if (typeof width !== 'number' || typeof height !== 'number' || !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || width > policy.maxInputDimension || height > policy.maxInputDimension ||
+      width * height > policy.maxInputPixels) return false;
+  if (capturedAt === null) return true;
+  if (typeof capturedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(capturedAt) || capturedAt.startsWith('0000')) return false;
+  const date = new Date(capturedAt + 'Z');
+  return Number.isFinite(+date) && date.toISOString().slice(0, 19) === capturedAt;
+}
 
 /** Explicit, stateless binary transformation. Not registered in Nest and never started by confirm. */
-export class ThumbnailProcessor implements Processor<ThumbnailResult> {
-  readonly key = policy.key;
-  readonly version = policy.version;
-  readonly outputKind = policy.outputKind;
+abstract class ImageDecoder<Result extends ProcessorResult> implements Processor<Result> {
+  abstract readonly key: string;
+  abstract readonly version: string;
+  abstract readonly outputKind: string;
+  abstract readonly implementationFingerprint: string;
   readonly supportedMimeTypes = policy.supportedMimeTypes;
-  readonly implementationFingerprint = fingerprint;
   readonly limits = policy;
   readonly libraryVersions = versions;
   private active = false;
@@ -40,12 +60,14 @@ export class ThumbnailProcessor implements Processor<ThumbnailResult> {
   private readonly now: () => number;
   constructor(dependencies: Dependencies = {}) {
     this.start = dependencies.spawn ?? spawn; this.now = dependencies.now ?? (() => performance.now());
+  }
+
+  protected sealPolicy(): void {
     for (const name of ['key', 'version', 'outputKind', 'supportedMimeTypes', 'implementationFingerprint', 'limits', 'libraryVersions'] as const) {
       Object.defineProperty(this, name, { value: this[name], enumerable: true, writable: false, configurable: false });
     }
   }
-
-  async process(inputBytes: Uint8Array, detectedMimeType: string, signal?: AbortSignal): Promise<ThumbnailResult> {
+  async process(inputBytes: Uint8Array, detectedMimeType: string, signal?: AbortSignal): Promise<Result> {
     if (signal?.aborted) throw new ProcessorError('PROCESSOR_ABORTED');
     if (!(inputBytes instanceof Uint8Array) || !inputBytes.byteLength) throw new ProcessorError('PROCESSOR_INPUT_INVALID');
     if (inputBytes.byteLength > policy.maxInputBytes) throw new ProcessorError('PROCESSOR_INPUT_LIMIT');
@@ -61,12 +83,14 @@ export class ThumbnailProcessor implements Processor<ThumbnailResult> {
     finally { this.active = false; }
   }
 
-  private decode(bytes: Buffer, mimeType: string, signal?: AbortSignal): Promise<ThumbnailResult> {
+  private decode(bytes: Buffer, mimeType: string, signal?: AbortSignal): Promise<Result> {
     return new Promise((resolve, reject) => {
       const deadline = this.now() + policy.wallTimeoutMs;
       let child: ChildProcess;
       try {
-        child = this.start(process.execPath, ['--max-old-space-size=128', join(__dirname, 'thumbnail-child.cjs')], {
+        const args = ['--max-old-space-size=128', join(__dirname, 'thumbnail-child.cjs')];
+        if (this.key === imageMetadataPolicy.key) args.push(this.key);
+        child = this.start(process.execPath, args, {
           stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true,
           // Deliberately do not inherit application secrets, NODE_OPTIONS or user loader options.
           env: { PATH: dirname(process.execPath), UV_THREADPOOL_SIZE: '1', VIPS_CONCURRENCY: '1' },
@@ -126,7 +150,7 @@ export class ThumbnailProcessor implements Processor<ThumbnailResult> {
     });
   }
 
-  private parseOutput(output: Buffer, exitCode: number | null): ThumbnailResult {
+  private parseOutput(output: Buffer, exitCode: number | null): Result {
     const newline = output.indexOf(10);
     if (newline < 0 || newline > policy.maxHeaderBytes) throw new ProcessorError('PROCESSOR_INTERNAL_ERROR');
     let meta: Record<string, unknown>;
@@ -137,9 +161,22 @@ export class ThumbnailProcessor implements Processor<ThumbnailResult> {
       if (exitCode !== 1 || Object.keys(meta).length !== 2 || !errors.has(String(meta.code)) || output.length !== newline + 1) throw new ProcessorError('PROCESSOR_INTERNAL_ERROR');
       throw new ProcessorError(meta.code as ProcessorErrorCode);
     }
-    const data = output.subarray(newline + 1);
+    if (exitCode !== 0 || meta.ok !== true) throw new ProcessorError('PROCESSOR_INTERNAL_ERROR');
+    return this.parseSuccess(meta, output.subarray(newline + 1));
+  }
+  protected abstract parseSuccess(meta: Record<string, unknown>, data: Buffer): Result;
+}
+
+export class ThumbnailProcessor extends ImageDecoder<ThumbnailResult> {
+  readonly key = policy.key;
+  readonly version = policy.version;
+  readonly outputKind = policy.outputKind;
+  readonly implementationFingerprint = fingerprint;
+  constructor(dependencies: Dependencies = {}) { super(dependencies); this.sealPolicy(); }
+
+  protected parseSuccess(meta: Record<string, unknown>, data: Buffer): ThumbnailResult {
     const fields = ['ok', 'mimeType', 'sizeBytes', 'width', 'height', 'sha256', 'selectedFrame', 'implementationFingerprint'];
-    if (exitCode !== 0 || Object.keys(meta).length !== fields.length || fields.some(field => !Object.hasOwn(meta, field)) || meta.ok !== true ||
+    if (Object.keys(meta).length !== fields.length || fields.some(field => !Object.hasOwn(meta, field)) ||
         meta.mimeType !== 'image/webp' || meta.implementationFingerprint !== this.implementationFingerprint ||
         meta.sizeBytes !== data.length || data.length < 12 || data.length > policy.maxOutputBytes ||
         !Number.isSafeInteger(meta.width) || Number(meta.width) < 1 || Number(meta.width) > policy.width ||
@@ -150,5 +187,22 @@ export class ThumbnailProcessor implements Processor<ThumbnailResult> {
     return { kind: 'artifact', bytes: Buffer.from(data), mimeType: 'image/webp', sizeBytes: data.length,
       width: Number(meta.width), height: Number(meta.height), sha256: String(meta.sha256), selectedFrame: 0,
       implementationFingerprint: this.implementationFingerprint };
+  }
+}
+
+export class ImageMetadataProcessor extends ImageDecoder<ImageMetadataResult> {
+  readonly key = imageMetadataPolicy.key;
+  readonly version = imageMetadataPolicy.version;
+  readonly outputKind = 'image-metadata';
+  readonly implementationFingerprint = imageMetadataPolicy.implementationFingerprint;
+  constructor(dependencies: Dependencies = {}) { super(dependencies); this.sealPolicy(); }
+
+  protected parseSuccess(meta: Record<string, unknown>, data: Buffer): ImageMetadataResult {
+    const { width, height, capturedAt } = meta;
+    if (data.length || Object.keys(meta).length !== 4 || !validImageMetadata({ width, height, capturedAt })) {
+      throw new ProcessorError('PROCESSOR_INTERNAL_ERROR');
+    }
+    return { kind: 'metadata', width: Number(width), height: Number(height),
+      capturedAt: typeof capturedAt === 'string' ? capturedAt : null, implementationFingerprint: this.implementationFingerprint };
   }
 }

@@ -1,5 +1,11 @@
 # API-szerződés
 
+### Képadatok
+
+`GET /files/:fileId/processing/image-metadata` az aktív kép tulajdonosának adja vissza a `fileId`, `processorKey`, `processorVersion`, `state`, `retryable`, `retryRevision` és `result` mezőket. Siker esetén az eredmény `{width,height,capturedAt}`, más állapotban `null`. A `capturedAt` hiányában `null`, különben az EXIF szerinti helyi idő ISO formában, időzónajelölés nélkül. Korábbi kép job nélkül `NOT_SCHEDULED`, másik fiók vagy törölt kép 404, általános fájl 415.
+
+`POST /files/:fileId/processing/image-metadata/retry` a kiskép retry `expectedRetryRevision` szabályát követi, és a képadat-feladatot érinti. Mindkét végpont `no-store`, meglévő auth- és terhelésvédelemmel. A megosztási adatút nem szolgálja ki ezt az eredményt.
+
 **Részben implementált szerződés: health, register/login/logout/me, upload-init/confirm, GET /files és preview-url létezik; a többi végpont tervezett.**
 
 A scaffold `GET /api/v1/health` végpontja, CORS-konfigurációja, request ID-ja és generikus hibakerete implementált. A regisztráció, login/logout/me is implementált; a `POST /api/v1/files/uploads/init` is implementált; a confirm, a GET /files lista és a preview-url is implementált; a további file-, share- és MI-endpoint terv; import-/processing-kiegészítésük későbbi szerződésfeladat. Futási ellenőrzés: [tesztriport](../04_quality/test_report.md).

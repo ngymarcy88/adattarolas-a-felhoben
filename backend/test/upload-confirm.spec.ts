@@ -6,7 +6,7 @@ import { FileIdPipe, UploadConfirmGuard } from '../src/files/upload-confirm.guar
 import { FilesController } from '../src/files/files.controller';
 import { UploadConfirmService } from '../src/files/upload-confirm.service';
 import type { FileObject } from '../src/generated/prisma/client';
-import { ProcessingModule } from '../src/processing/processing.module';
+import { IMAGE_METADATA_STATE, ProcessingModule } from '../src/processing/processing.module';
 import { FilesModule } from '../src/files/files.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
@@ -281,11 +281,15 @@ describe('Atomic upload confirmation and durable thumbnail scheduling', () => {
     const f = uploadFixture(); const active = { ...f.file, status: 'ACTIVE', detectedMimeType: 'image/png', ...patch } as FileObject;
     expect(await f.processing.enqueueConfirmedFile(f.tx as never, active)).toBeNull(); expect(f.jobs).toHaveLength(0);
   });
-  it('only registers a state-service factory using the same thumbnail build descriptor, with no worker provider', () => {
+  it('registers both processing policies without starting a worker in the HTTP application', () => {
     const providers = Reflect.getMetadata('providers', ProcessingModule) as Array<{ provide?: unknown; inject?: unknown[]; useFactory?: Function }>;
     const factory = providers.find(provider => provider.provide === ProcessingStateService)!;
-    expect(factory.inject).toEqual([PrismaService, ConfigService]); const f = uploadFixture();
-    expect(factory.useFactory!(f.db, f.config)).toBeInstanceOf(ProcessingStateService);
+    expect(factory.inject).toEqual([PrismaService, ConfigService, IMAGE_METADATA_STATE]); const f = uploadFixture();
+    const metadata = providers.find(provider => provider.provide === IMAGE_METADATA_STATE)!;
+    expect(metadata.inject).toEqual([PrismaService, ConfigService]);
+    const metadataState = metadata.useFactory!(f.db, f.config);
+    expect(metadataState).toBeInstanceOf(ProcessingStateService);
+    expect(factory.useFactory!(f.db, f.config, metadataState)).toBeInstanceOf(ProcessingStateService);
     expect(Reflect.getMetadata('design:paramtypes', UploadConfirmService)).toContain(ProcessingStateService);
     expect(providers).not.toContain(ThumbnailProcessor);
   });

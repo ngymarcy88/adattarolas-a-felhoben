@@ -205,6 +205,8 @@ A canonical derived kulcs `derived/<owner>/<file>/<job>/<attempt>.webp`; csak sz
 
 ## Thumbnail worker és restart recovery – 2026-10-31
 
+A worker az újonnan megerősített képeknél külön képadat-feladatot is feldolgoz ugyanabban az egyhelyes ütemezésben. A kép nagy előnézetében látszik a nyers pixelméret és az elérhető EXIF-készítési idő. Az eredmény csak a tulajdonosnak elérhető. A hozzá tartozó PostgreSQL-migrációt a Compose `db-migrate` service-e alkalmazza. A korábban feltöltött képekhez automatikusan nem indul új feladat. [API-szerződés](docs/03_design/api.md#képadatok)
+
 A teljes `docker compose up -d --build --wait` már a `thumbnail-worker` szolgáltatást is indítja ugyanabból a backend image-ből, új queue nélkül. A HTTP backend importált ProcessingModule-ja csak service-eket biztosít; a decoder a külön worker szerepben fut. Normál host `dev:backend` indítás nem indít processing workert. Az image/volume migrációkat a meglévő db-migrate lépés alkalmazza.
 
 V1-ben processzenként egy job/decoder,2s poll,15s heartbeat,60s attempt és90s DB-lease van. A Compose512MiB RAM+swap plafont,1CPU-t és64PID-et konfigurál,45s leállási türelmi idővel. Ezek konfigurált korlátok; a tényleges cgroup/OOM/restart próba még nyitott. Több workerreplikát ugyanaz a DB-fence véd, nem memóriabeli flag.
