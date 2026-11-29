@@ -1218,3 +1218,59 @@ Az import négy fájlja 16 982 653 bájt eredetit és 394 068 bájt kisképet ad
 | Közös időzítő és független feltöltés | **PASS, egységteszt.** Két várakozó sor mellett a harmadik fájl véglegesült. A szerver által megadott várakozás előtt nem indult új kérés. Egyszerre csak egy kapacitáspróba futott, és szüneteltetés vagy a panel lezárása után az érintett sor nem próbálkozott újra. |
 
 A várakozás kliensoldali. Az újratöltés előtti, szerverre fel nem vett sort helyben újra ki kell választani. Az első futásban a kapacitásra várás és az automatikus felvétel megtörtént, de egy visszafelé mozdult PostgreSQL-időérték miatt a manifest időrend-ellenőrzése hibát adott. A foglalás megmaradt, a lease lejárta után a státusz visszatért `OPEN` állapotba a már eltárolt 1 229 603 bájttal. A meglévő átvitel ismételt complete, confirm és letöltés művelete 200-at adott, a hash egyezett. A második teljes futás automatikusan véglegesült. A 10/50 képes összehasonlító mérés külön feladat.
+
+### 10 képes összehasonlító próba, 2026-11-28
+
+**Környezet:** CloudVault `main` `41fd543`, WSL Node 22.23.2 és helyi Docker Compose, azonos PostgreSQL 17.9, MinIO és thumbnail worker. A fájlonként újrakezdő mód az alap Compose egyrészes S3-útvonalát, a bájtpontos mód a tusd 2.10.3 overlayt használja. Futásonként új szintetikus fiók és üres import indult. A tus futások előtt legalább tíz szabad staging helyet ellenőriztünk.
+
+**Bemenet és vágási pont:** a szintetikus `small-resume.png` alapján kilenc érvényes PNG készült egyedi `tEXt` chunkkal, a tizedik a forrás első 48 bájtja. Két párhuzamos feltöltési hely, egyenként 16 KiB-onként 10 ms várakozással. A megszakított esetben mindkét feltöltési hely első fájljánál 98 304 bájt után, a teljes kérés és a HTTP sikerjelzés előtt a kliens bontotta a kapcsolatot. A bontás előtt 120 ms-ot hagytunk a kiírt előtag továbbítására. A következő próbálkozás 1 000 ms múlva indulhatott. A tus kezdőpozícióját HEAD, az S3 eredményét a szerver által visszaolvasott kész részlista adta.
+
+**Mérés:** a küldött és az újraküldött bájt kizárólag kliensoldali bináris fájlpayload, fejlécek és TCP-többlet nélkül. Az eredetik ideje az import létrehozásától az utolsó confirmig, a teljes idő az utolsó kisképfeladat végállapotának észleléséig tart. A letöltéses SHA-256 és a PostgreSQL-ellenőrzés ezután futott. Minden futás elvárása 10 letölthető, egyező eredeti, 9 kész kiskép, a csonka fájlnál elkülönített feldolgozási hiba és pontos kvóta.
+
+A mérés a szokásos hitelesített HTTP-végpontokon és valós MinIO-kérésekkel fut. A kliensoldali átviteli korlátozás és a kapcsolat bontása a [mérőszkriptben](../../scripts/benchmark-upload-ten.mjs) található. WSL-ből, a repó gyökerében:
+
+```bash
+node scripts/benchmark-upload-ten.mjs restart interrupted ../szakdoga-data/resume-test-2026-11-23/small-resume.png restart-interrupted.json
+# A tus módú futás előtt indítsd az alkalmazást a docker-compose.tus-poc.yaml kiegészítéssel.
+node scripts/benchmark-upload-ten.mjs tus interrupted ../szakdoga-data/resume-test-2026-11-23/small-resume.png tus-interrupted.json
+```
+
+A zavartalan futáshoz az `interrupted` helyett `normal` adható. A kimenethez új fájlnevet adj. A mérés HTTP klienssel futott. A böngészős UI és a hálózati adapter teljes kiesése külön forgatókönyv. Az előfutás rövidebb feldolgozási megfigyelési ablaka az egyik feladatnál lejárt, ezért az előfutások ideje kimaradt az összehasonlításból. A mért futások azonos, 1 500 ms-os lekérdezési közökkel és 150 másodperces felső határral készültek.
+
+**Eredmények:** két ismétlés módonként és forgatókönyvenként. Az eredetik és a teljes futás ideje másodpercben, az egyedi mérések sorrendjében szerepel.
+
+| Feltöltési mód | Forgatókönyv | Eredetik ideje (s) | Teljes idő (s) | Kliens által küldött bájt / futás | Újraküldött bájt / futás |
+|---|---|---:|---:|---:|---:|
+| Újrakezdő S3 | Zavartalan | 6,767 / 6,541 | 21,891 / 21,679 | 11 066 709 | 0 |
+| Újrakezdő S3 | Megszakított | 7,500 / 7,593 | 22,611 / 22,704 | 11 263 317 | 196 608 |
+| Bájtpontos tus | Zavartalan | 7,046 / 6,725 | 20,661 / 20,333 | 11 066 709 | 0 |
+| Bájtpontos tus | Megszakított | 7,908 / 7,849 | 23,020 / 22,958 | 11 066 709 | 0 |
+
+Az S3 az első két fájlnál 0 bájt befejezett részt igazolt. A tus mindkét fájlnál 98 304 bájtot igazolt és onnan indult a folytatás. **A tus megszakított futásonként 196 608 bájt újraküldését kerülte el.** A megszakított futások teljes idejének átlaga S3-nál 22,658 s, tusnál 22,989 s. A minta kétszer ismételt helyi pilot, a teljes időben a két adatút és a kisképfeldolgozás ideje is benne van.
+
+Mind a nyolc futásban tíz aktív eredeti lett, a MinIO-ból visszaolvasott SHA-256 értékek végig egyeztek, fájlonként egy megerősítési audit maradt. Kilenc kiskép elkészült, a csonka PNG kisképfeladata `PROCESSOR_INPUT_INVALID` hibával zárult. Fiókonként 11 066 709 bájt eredeti, 1 416 726 bájt kiskép, 12 483 435 bájt használt hely és 0 foglalás egyezett a PostgreSQL-ben.
+
+A második tus ismétlés első indítása a fiókbeállításkor 429-et kapott. A szerver felvételi korlátja megmaradt, a mérőszkript az időmérés előtt várta ki. A worker-újraindítással kiegészített 10 képes mérés nyitott. [Bemeneti manifest és futásonkénti mérési adatok](../assets/evidence/upload-benchmark-ten-2026-11-28.json).
+
+### 50 képes összehasonlító próba, 2026-11-28
+
+**Környezet és bemenet.** A `41fd543` alkalmazáskód, a helyi Compose, a két feltöltési hely és a kapcsolat megszakításának paraméterei megegyeztek a 10 képes próbáéval. Minden futás ugyanazt a 49 különböző, érvényes szintetikus PNG-t és egy 48 bájtos csonka PNG-t kapta, új szintetikus fiókkal és üres importtal. Az 50-es futáshoz a fenti mérőparancs végére `50` kerül. A kisképállapotok lekérdezése 20, 20 és 10 fájlos csoportokban, 3,5 másodperces közökkel történt, legfeljebb az utolsó confirm utáni 240 másodperces megfigyelési ablakig.
+
+**Várakozás.** A mérőszkript az elutasított kérések számát és az utánuk kivárt időt rögzítette. A 32 staging hely telítettségét az `503 TUS_STAGING_FULL`, az API kéréskorlátját a `429` jelezte. A kliens a `Retry-After` értékét követte. Ha a fejléc hiányzott, kapacitáshiánynál 5, kéréskorlátnál 60 másodpercet várt. Egy ok átfedő várakozási szakaszai egyszer szerepelnek az összegben. A két ok ideje átfedhet egymással és a másik feltöltési hely munkájával. A várakozás beleszámít a futásidőbe. Az ütemezett takarítás percenként legfeljebb négy véglegesített staging helyet szabadíthat fel. A complete és a confirm közös, fiókonként 20 kérés/perces keretet használ.
+
+**Kiinduló állapot.** Mind a négy tus-futás előtt megvártuk, amíg az előző futás sikeres staging bejegyzései kikerülnek a kapacitás számlálásából. Egy korábbi foglalás megmaradt, így a tus-futások 31 szabad hellyel indultak. A futások közötti takarítás és a fiók létrehozása az időmérés előtt történt.
+
+| Mód | Forgatókönyv | Ismétlés | Eredetik ideje (s) | Teljes idő (s) | Küldött bájt | Újraküldött bájt | Staging (s / 503) | API-limit (s / 429) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| S3 | Zavartalan | 1 | 388,909 | 399,493 | 60 251 909 | 0 | 0 / 0 | 322,435 / 20 |
+| S3 | Zavartalan | 2 | 255,408 | 269,504 | 60 251 909 | 0 | 0 / 0 | 224,277 / 16 |
+| S3 | Megszakított | 1 | 256,673 | 274,293 | 60 448 517 | 196 608 | 0 / 0 | 224,226 / 16 |
+| S3 | Megszakított | 2 | 257,496 | 356,158 | 60 448 517 | 196 608 | 0 / 0 | 225,281 / 16 |
+| tus | Zavartalan | 1 | 392,404 | 399,472 | 60 251 909 | 0 | 0 / 0 | 339,143 / 17 |
+| tus | Zavartalan | 2 | 383,777 | 390,848 | 60 251 909 | 0 | 0 / 0 | 321,880 / 24 |
+| tus | Megszakított | 1 | 685,546 | 696,133 | 60 251 909 | 0 | 0 / 0 | 441,388 / 22 |
+| tus | Megszakított | 2 | 283,445 | 304,632 | 60 251 909 | 0 | 25,004 / 5 | 224,449 / 16 |
+
+**Átvitel és kapacitás.** A két megszakított ismétlésben az S3 mindkét fájlnál 0 bájt kész részt jelzett, a tus HEAD mindkét fájlnál 98 304 bájtot igazolt. A tus ezért futásonként 196 608 bájt újraküldését kerülte el. A 32 helyes staging a második megszakított tus-futásban telt meg. Öt kapacitásjelzés és összesen 25,004 másodperc kivárása után a sor továbbhaladt. A másik három tus-futásban nem érkezett kapacitásjelzés. A 429 miatt mért kliensoldali várakozás 224,226 és 441,388 másodperc között alakult.
+
+**Helyesség és értelmezés.** Mind a nyolc futásban 50 aktív eredeti, a MinIO-ból visszaolvasva a megfelelő bemenettel egyező SHA-256 értékkel, 49 kész kiskép és a csonka fájlnál elkülönített `PROCESSOR_INPUT_INVALID` hiba volt. A PostgreSQL minden futásban 50 feldolgozási feladatot, 49 származtatott objektumot és eredetinként egy megerősítési auditot mutatott. A 60 251 909 bájt eredeti és a 7 713 286 bájt kiskép összesen 67 965 195 bájt használatot adott, 0 bájt foglalással. Az egyik S3-futásban a képfeldolgozás tovább tartott, az első megszakított tus-futásban átmeneti `DATABASE_UNAVAILABLE` válaszok mellett folytatódott a véglegesítés. A két ismétlés és a megfigyelt várakozások alapján a futásidők erre a helyi környezetre vonatkoznak. A mérés HTTP-klienssel futott, a worker-újraindítás külön forgatókönyv. [Bemeneti manifest és futásonkénti mérési adatok](../assets/evidence/upload-benchmark-fifty-2026-11-28.json).
