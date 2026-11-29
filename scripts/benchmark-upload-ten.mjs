@@ -6,9 +6,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { crc32 } from 'node:zlib';
 import pg from 'pg';
 
-const [mode, scenario, fixture, output] = process.argv.slice(2);
-assert(['restart', 'tus'].includes(mode) && ['normal', 'interrupted'].includes(scenario) && fixture && output,
-  'Usage: node scripts/benchmark-upload-ten.mjs restart|tus normal|interrupted source.png result.json');
+const [mode, scenario, fixture, output, size = '10'] = process.argv.slice(2);
+assert(['restart', 'tus'].includes(mode) && ['normal', 'interrupted'].includes(scenario) && fixture && output && ['10', '50'].includes(size),
+  'Usage: node scripts/benchmark-upload-ten.mjs restart|tus normal|interrupted source.png result.json [10|50]');
+const fileCount = Number(size);
 const origin = 'http://127.0.0.1:5173';
 const minio = 'http://127.0.0.1:9000';
 const apiBase = origin + '/api/v1';
@@ -17,15 +18,17 @@ const chunkSize = 16 * 1024;
 const chunkDelayMs = 10;
 const outageDelayMs = 1000;
 const socketDrainMs = 120;
-const processingPollMs = 1500;
-const processingDeadlineMs = 150_000;
+const processingPollMs = fileCount === 50 ? 3500 : 1500;
+const processingDeadlineMs = fileCount === 50 ? 240_000 : 150_000;
+const waits = { capacity: [], rateLimited: [] };
+let admissionTail = Promise.resolve();
 const processors = new Set(['SUCCEEDED', 'FAILED']);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const source = await readFile(fixture);
 const iend = source.length - 12;
 assert(source.subarray(iend + 4, iend + 8).equals(Buffer.from('IEND')) && source.length > interruptedPrefix && source.length < 5 * 1024 * 1024 - 64);
-const inputs = Array.from({ length: 10 }, (_, index) => {
+const inputs = Array.from({ length: fileCount }, (_, index) => {
   const number = index + 1;
   const text = Buffer.from('test\0fixture-' + number);
   const data = Buffer.concat([Buffer.from('tEXt'), text]);
@@ -33,7 +36,7 @@ const inputs = Array.from({ length: 10 }, (_, index) => {
   chunk.writeUInt32BE(text.length);
   data.copy(chunk, 4);
   chunk.writeUInt32BE(crc32(data), chunk.length - 4);
-  const damaged = number === 10;
+  const damaged = number === fileCount;
   const bytes = damaged ? source.subarray(0, 48) : Buffer.concat([source.subarray(0, iend), chunk, source.subarray(iend)]);
   return { number, name: 'benchmark-' + String(number).padStart(2, '0') + '.png', bytes,
     sha256: digest(bytes), expectedProcessing: damaged ? 'FAILED' : 'SUCCEEDED' };
@@ -58,6 +61,57 @@ async function authenticate(path, body, expected) {
   const retry = Number(first.response.headers.get('retry-after'));
   await delay((retry > 0 && retry <= 60 ? retry : 60) * 1000);
   return (await api(path, { method: 'POST', body, statuses: [expected] })).response;
+}
+
+function retryDelay(response, fallbackSeconds) {
+  const seconds = Number(response.headers.get('retry-after'));
+  return (seconds > 0 && seconds <= 60 ? seconds : fallbackSeconds) * 1000;
+}
+
+async function measuredWait(reason, milliseconds) {
+  const start = performance.now();
+  await delay(milliseconds);
+  waits[reason].push([start, performance.now()]);
+}
+
+function summarizeWait(intervals) {
+  let end = 0;
+  let wallMs = 0;
+  for (const [start, stop] of [...intervals].sort((a, b) => a[0] - b[0])) {
+    wallMs += Math.max(0, stop - Math.max(start, end));
+    end = Math.max(end, stop);
+  }
+  return { responses: intervals.length, wallMs: Math.round(wallMs) };
+}
+
+async function limitedRequest(path, options) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const result = await api(path, { ...options, statuses: [...(options.statuses ?? [200]), 429] });
+    if (result.response.status !== 429) return result;
+    await measuredWait('rateLimited', retryDelay(result.response, 60));
+  }
+  throw Error('Request budget did not recover');
+}
+
+async function admit(input, importId) {
+  const key = randomUUID();
+  const body = { clientFileId: randomUUID(), originalName: input.name, mimeType: 'image/png',
+    sizeBytes: input.bytes.length, contentSha256: input.sha256 };
+  const previous = admissionTail;
+  let unlock;
+  admissionTail = new Promise(resolve => { unlock = resolve; });
+  await previous;
+  try {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const result = await limitedRequest('/imports/' + importId + '/files', { method: 'POST', key, body, statuses: [201, 503] });
+      if (result.response.status === 201) return result.data.item;
+      assert.equal(result.data?.error?.code, 'TUS_STAGING_FULL', 'Unexpected admission outage');
+      await measuredWait('capacity', retryDelay(result.response, 5));
+    }
+    throw Error('Staging slot did not become available');
+  } finally {
+    unlock();
+  }
 }
 
 function send(address, method, headers, bytes, from, stopAt) {
@@ -93,20 +147,19 @@ function send(address, method, headers, bytes, from, stopAt) {
 }
 
 async function complete(path, body) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { response } = await api(path, { method: 'POST', body, statuses: [200, 202, 429] });
+  const deadline = performance.now() + 240_000;
+  do {
+    const { response, data } = await limitedRequest(path, { method: 'POST', body, statuses: [200, 202, 503] });
     if (response.status === 200) return;
-    const retry = Number(response.headers.get('retry-after'));
-    await delay((retry > 0 && retry <= 60 ? retry : 2) * 1000);
-  }
+    if (response.status === 503) assert(['DATABASE_UNAVAILABLE', 'STORAGE_UNAVAILABLE', 'UPLOAD_VERIFICATION_UNAVAILABLE']
+      .includes(data?.error?.code), 'Unexpected finalization outage');
+    await delay(retryDelay(response, response.status === 503 ? 5 : 2));
+  } while (performance.now() < deadline);
   throw Error('Finalization remained pending');
 }
 
 async function upload(input, importId) {
-  const { data: { item } } = await api('/imports/' + importId + '/files', {
-    method: 'POST', key: randomUUID(), statuses: [201],
-    body: { clientFileId: randomUUID(), originalName: input.name, mimeType: 'image/png', sizeBytes: input.bytes.length, contentSha256: input.sha256 },
-  });
+  const item = await admit(input, importId);
   assert.equal(item.transfer.tusStaged === true, mode === 'tus', 'Compose mode and transfer disagree');
   assert.equal(item.transfer.partCount, 1);
   const transfer = '/transfers/' + item.transfer.id;
@@ -115,7 +168,7 @@ async function upload(input, importId) {
   const interrupted = scenario === 'interrupted' && input.number <= 2;
   let retained = 0;
   if (mode === 'tus') {
-    await api(stage + '/prepare', { method: 'POST', body: {} });
+    await limitedRequest(stage + '/prepare', { method: 'POST', body: {} });
     const patch = (start, end) => send(apiBase + stage, 'PATCH', {
       ...tus, Origin: origin, Cookie: cookie, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': String(start),
     }, input.bytes, start, end);
@@ -187,17 +240,24 @@ try {
   const begin = performance.now();
   const { data } = await api('/imports', { method: 'POST', body: {}, key: randomUUID(), statuses: [201] });
   const parallel = [inputs.filter((_, i) => i % 2 === 0), inputs.filter((_, i) => i % 2 === 1)];
+  let finished = 0;
   const lanes = await Promise.all(parallel.map(async files => {
     const results = [];
-    for (const input of files) results.push(await upload(input, data.import.id));
+    for (const input of files) {
+      results.push(await upload(input, data.import.id));
+      if (++finished % 10 === 0 && fileCount > 10) console.log(mode + ' ' + scenario + ' ' + finished + '/' + fileCount + ' originals');
+    }
     return results;
   }));
   const uploaded = inputs.map((_, i) => lanes[i % 2][Math.floor(i / 2)]);
   const originalsMs = Math.round(performance.now() - begin);
   let items;
   const processingDeadline = performance.now() + processingDeadlineMs;
+  const groups = Array.from({ length: Math.ceil(uploaded.length / 20) }, (_, i) => uploaded.slice(i * 20, (i + 1) * 20));
   do {
-    ({ data: { items } } = await api('/files/processing/status', { method: 'POST', body: { fileIds: uploaded.map(item => item.fileId) } }));
+    const pages = await Promise.all(groups.map(group => limitedRequest('/files/processing/status',
+      { method: 'POST', body: { fileIds: group.map(item => item.fileId) } })));
+    items = pages.flatMap(page => page.data.items);
     if (items.length === inputs.length && items.every(item => processors.has(item.state))) break;
     await delay(processingPollMs);
   } while (performance.now() < processingDeadline);
@@ -215,9 +275,10 @@ try {
   const rows = inputs.map((input, i) => ({ name: input.name, size: input.bytes.length, sha256: input.sha256,
     prefixSent: uploaded[i].prefixSent, retained: uploaded[i].retained, sent: uploaded[i].sent, processing: items.find(item => item.fileId === uploaded[i].fileId)?.state }));
   const result = { mode, scenario, originalsMs, totalMs, sentBytes: rows.reduce((sum, row) => sum + row.sent, 0),
-    resentBytes: rows.reduce((sum, row) => sum + row.prefixSent - row.retained, 0), db, rows };
+    resentBytes: rows.reduce((sum, row) => sum + row.prefixSent - row.retained, 0),
+    waiting: { capacity: summarizeWait(waits.capacity), rateLimited: summarizeWait(waits.rateLimited) }, db, rows };
   await writeFile(output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });
-  console.log(JSON.stringify({ mode, scenario, originalsMs, totalMs, sentBytes: result.sentBytes, resentBytes: result.resentBytes, ...db }));
+  console.log(JSON.stringify({ mode, scenario, originalsMs, totalMs, sentBytes: result.sentBytes, resentBytes: result.resentBytes, waiting: result.waiting, ...db }));
 } catch (error) {
   console.error('Benchmark failed: ' + (error instanceof assert.AssertionError ? error.message.split('\n')[0] : error.message).slice(0, 160));
   process.exitCode = 1;
