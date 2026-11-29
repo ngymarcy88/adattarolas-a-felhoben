@@ -4,6 +4,7 @@ import type { GalleryFile } from '../api/gallery';
 import type { Previews } from '../gallery/previews';
 import { mountModal } from '../gallery/modal';
 import GalleryImage from './GalleryImage.vue';
+import ImageMetadataPanel from './ImageMetadataPanel.vue';
 import { downloadClient, PreviewRequestError } from '../api/preview';
 import { OPAQUE_FILE_MIME } from '../file-content-type';
 const props = defineProps<{ file: GalleryFile; previews: Previews; now: number; disabled?: boolean; invalidImage?: boolean }>();
@@ -56,6 +57,7 @@ onBeforeUnmount(() => { downloadRequest?.abort(); cleanup?.(); });
     <p v-else-if="!entry || entry.phase === 'queued' || entry.phase === 'loading'" role="status">Előnézet betöltése…</p>
     <p v-if="!isOpaque && !invalidImage && entry?.error" role="alert" class="text-sm text-red-700">{{ entry.error }}</p>
     <button v-if="!isOpaque && !invalidImage && entry?.phase === 'error' && entry.retryable" type="button" :disabled="disabled || wait > 0" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="previews.retry(file.id)">Kép újrapróbálása<span v-if="wait"> ({{ wait }} mp)</span></button>
+    <ImageMetadataPanel v-if="!isOpaque" :file-id="file.id" :now="now" :disabled="disabled" />
     <button type="button" :disabled="disabled || downloading || downloadRetryAt > now" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="download">{{ downloading ? 'Letöltés előkészítése…' : 'Eredeti fájl letöltése' }}</button>
     <p v-if="downloadError" role="alert" class="mt-2 text-sm text-red-700">{{ downloadError }}</p>
   </dialog>

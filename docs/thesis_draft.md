@@ -1,8 +1,8 @@
 # Adattárolás a felhőben – CloudVault
 
-**Szakdolgozati kézirat · v2 · 2026. november 10.**
+**Szakdolgozati kézirat · v3 · 2026. november 28.**
 
-**Vizsgált implementáció:** `main`, `61d77ee`. A futtatási eredményeknél az adott próba verziója és környezete szerepel.
+**Vizsgált implementáció:** a mérési alap `41fd543`, a két feldolgozót együtt tartalmazó próbaverzió `aa9b448`. A korábbi ábráknál és futtatásoknál az adott próba verziója és környezete szerepel.
 
 ## 1. Bevezetés és problémafelvetés
 
@@ -19,11 +19,11 @@ A felhasználó regisztráció után saját médiatárat ér el. Kötegenként t
 | Terület | Elvárt működés | Állapot a vizsgált verzióban |
 |---|---|---|
 | Hozzáférés | Regisztráció, belépés, saját média, kijelentkezés | Megvalósított. A kézi hitelesítési próbák eredménye a riportban szerepel. |
-| Képimport és galéria | Részleges siker, folytatás, saját kártyák, nagy előnézet | Multipart panel és galéria megvalósítva. Az új adatút valós böngészős és tárolós próbája folyamatban van. |
-| Feldolgozás | Kiskép, felbontás és elérhető EXIF-idő, külön retry és helyreállítás | A thumbnail és tartós worker megvalósított. A metadata-processor tervezett. |
+| Képimport és galéria | Részleges siker, folytatás, saját kártyák, nagy előnézet | Az egyrészes S3 és a bájtpontos tus út dokumentált próbákkal futott. |
+| Feldolgozás | Kiskép, felbontás és elérhető EXIF-idő, külön retry és helyreállítás | Két verziózott feldolgozó, tényleges worker-újraindítási próba és a nagy előnézetben megjelenő képadatok. |
 | Tárhely | Egyszeri foglalás és elszámolás, használt és foglalt bájtok kijelzése | A backend könyvelése működik. A vizuális kvótakijelző tervezett. |
 | Életciklus | Letöltés, Kuka és visszaállítás, időkorlátos megosztás | Célállapot. A soft delete és a megosztás adatmodellje rendelkezésre áll. |
-| Értékelés | Reprodukálható összehasonlítás és felhasználói próba | Elkülönített PoC és helyi technikai tesztek dokumentáltak. A teljes mérés és a külső felhasználói próba nyitott. |
+| Értékelés | Reprodukálható összehasonlítás és felhasználói próba | 10 és 50 képes helyi összehasonlítás, külön üres környezetes telepítés. A külső felhasználói próba nyitott. |
 
 A második feldolgozó követelménye a szélesség és magasság, valamint a rendelkezésre álló EXIF-készítési idő kinyerése. A hiányzó időpont érvényes eredmény. A feldolgozók eredményének elkülönítése biztosítja, hogy az egyik feladat hibája esetén a másik eredménye és az eredeti kép használható maradjon.
 
@@ -85,7 +85,9 @@ A szerver az összeállítás előtt friss részlistából építi fel a végleg
 
 A galéria a saját aktív képeket kurzorral lapozza. A feltöltőpanel a sikeres `ACTIVE` visszaigazolásokból összevont frissítési eseményt küld. A kártyák a generált WebP kisképet kérik, a nagy előnézet megnyitásakor pedig külön hozzáféréssel töltődik be az eredeti. A feldolgozás várakozása, hibája és a képbetöltési hiba külön jelzést kap. A feldolgozás saját újrapróbálása mellett az eredeti megnyitható marad.
 
-A worker a tartós `ProcessingJob` rekordot időkorlátos foglalással veszi át. Az egyes próbálkozások külön állapotot kapnak. A származtatott objektum publikálásához a worker aktuális foglalása és a tárolt eredmény ellenőrzése szükséges. Újraindítás után a worker a már létrejött objektumot egyeztetheti, így a kész eredmény ismételt feltöltése elkerülhető. A kiskép tárhelye külön kerül elszámolásra. A második feldolgozó a közös interfészre épülő következő fejlesztési szelet.
+A worker a tartós `ProcessingJob` rekordot időkorlátos foglalással veszi át. Az egyes próbálkozások külön állapotot kapnak. A származtatott objektum publikálásához a worker aktuális foglalása és a tárolt eredmény ellenőrzése szükséges. Újraindítás után a worker a már létrejött objektumot egyeztetheti, így a kész eredmény ismételt feltöltése elkerülhető. A kiskép tárhelye külön kerül elszámolásra.
+
+A képadat-feldolgozó ugyanazon az interfészen és feldolgozási soron fut, saját verzióval. A pixelméretet és az elérhető EXIF DateTimeOriginal dátumot a sikeres feladat részeként tárolja a PostgreSQL. A készítési idő időzóna nélküli forrásadat. A hiányzó vagy érvénytelen időpont külön megjelenített üres érték. A képadat-eredmény mentése és az audit egy tranzakció, így a leállított feldolgozás ismétlése egyetlen eredményt hoz létre. A képadat nem foglal külön objektumtárhelyet. A felület az aktív eredeti tulajdonosának jeleníti meg.
 
 ![A javított galéria böngészős képe](assets/screenshots/thumbnail-gallery-fixed-2026-10-31.png)
 
@@ -94,6 +96,10 @@ A worker a tartós `ProcessingJob` rekordot időkorlátos foglalással veszi át
 ![Az eredeti kép nagy előnézete](assets/screenshots/thumbnail-preview-fixed-2026-10-31.png)
 
 **8. ábra. Az eredeti kép nagy előnézete.** A kártyák 512 × 384 képpontos kisképeket használtak, a modál 1024 × 768 képpontos eredetit töltött be. Az Escape bezárta a modált, és a fókusz visszakerült a megnyitó gombra. Forrás: ugyanaz az október 31-i böngészős reteszt.
+
+![Képméret és hiányzó készítési idő a nagy előnézetben](assets/screenshots/image-metadata-preview-2026-11-28.png)
+
+**9. ábra. Képadatok a nagy előnézetben.** A 64 × 40 képpontos szintetikus PNG feltöltése után az eredeti és a feldolgozott képméret is látható. A forrás készítési ideje hiányzik. Az ellenőrzés Chromiumban, frissen telepített helyi Compose-környezetben készült. [Tesztriport](04_quality/test_report.md#két-képfeldolgozó-worker-helyreállítás-és-tiszta-telepítés--2026-11-28).
 
 ### 4.4. Fejlesztési módszertan és AI-közreműködés
 
@@ -124,17 +130,19 @@ Az egységtesztek és sablonpróbák célja az állapotátmenetek, a tulajdonosi
 
 A helyi galéria-reteszt Chrome-ban, Docker Compose-ban futó PostgreSQL és MinIO mellett készült. A vizsgált A fiókban három eredeti és két kész kiskép öt tárolói objektumnak felelt meg, a használt kvóta 35 645 bájt volt, a foglalt kvóta nulla. A 7–8. ábra ehhez a reteszthez tartozik. A multipart feltöltésről az új alkalmazáspróba dokumentálja majd az első kész rész állapotát, a megszakítást, az oldalfrissítés utáni visszaállítást és az elkészült galériát. A próba mellé rögzíteni kell a commitot, a környezetet, a bemeneti képet és részméretet, az újraküldött részeket, valamint a végső hash-t és a DB/MinIO állapotát. A képernyőképekről ki kell hagyni a munkamenetadatokat és az aláírt URL-eket. [Tesztriport](04_quality/test_report.md) · [PoC mérési artefakt](assets/evidence/multipart-poc-2026-11-01.json)
 
-### 5.2. Összehasonlító mérési terv
+### 5.2. Kontrollált összehasonlító mérés
 
-Az összehasonlítás 10 és 50 képes csomagokon készül azonos képekkel, hálózati feltételekkel és előre rögzített megszakítási ponttal. A két mód az egész fájlt újraküldő single-PUT alapváltozat és a multipart folytatás. Az 5 MiB alatti és a több részt igénylő képeket külön kell értékelni. A két út eltérő párhuzamosságát azonos beállítással vagy külön megjelölve kell kezelni, hogy a teljes idő értelmezhető maradjon.
+Az összehasonlítást 10 és 50 képpel, a `41fd543` verzión futtattuk. Az egyrészes S3 és a bájtpontos tus mód ugyanazt a csomagot, két párhuzamos feltöltési helyet és azonos hálózati feltételeket kapta. Mindkét mód méretenként kétszer futott zavartalanul és kétszer megszakítással. A megszakított futások két érintett fájljánál a tus egyenként 98 304 bájtot tartott meg. Az S3 ezért futásonként 196 608 bájtot küldött újra, a tus 0 bájtot. Mindegyik ellenőrzött eredeti hash-e és a tárhelyelszámolás egyezett.
 
-Minden ismétlésnél mérendő az újraküldött payload, a teljes átvitel ideje, valamint a helyesen elkészült fájlok és feldolgozási eredmények száma. Az eredményhez azonosítani kell a megszakítási pontot és az időmérés határait. A fájlazonosságot hash, a tárhelyelszámolást és az egyediséget adatbázis- és objektumtároló-ellenőrzés igazolja. A fenti PoC-adatok a mérési módszer kiindulópontjai. A teljes csomagokra vonatkozó összehasonlítás eredménye nyitott.
+Az 50 képes tus-futások egyikén a 32 helyes átmeneti tárhely betelt, ami 25,004 másodperc mért várakozást okozott. A futásidőkben a kéréskorlát és a kisképfeldolgozás is szerepel. A két ismétlésből az újraküldött adatmennyiség különbsége látható. Általános gyorsulás megállapításához szélesebb mintára lenne szükség. A mérések még a thumbnail-feldolgozót futtató `41fd543` verzióhoz tartoznak. [10 képes mérés](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/64) · [50 képes mérés](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/65).
+
+A két feldolgozót futtató `aa9b448` verziót külön próbáltuk üres adatbázissal és objektumtárral. A megszakított képadat-feladat új workerben folytatódott, a már kész kisképnek nem lett új próbálkozása. A két processor sikerét egy-egy audit igazolta. A tiszta telepítés azonos gépen, külön kötetekkel futott. [Worker- és telepítési próba](04_quality/test_report.md#két-képfeldolgozó-worker-helyreállítás-és-tiszta-telepítés--2026-11-28).
 
 ## 6. Összefoglalás
 
 A vizsgált változatban a személyes galéria, a tartós thumbnail-feldolgozás és a részenként folytatható képimport közös jogosultsági és tárhelyelszámolási szabályokra épül. A megoldás fő hozzájárulása a tároló által igazolt átviteli állapot összekötése a tartós importtal, az atomi megerősítéssel és a háttérfeladattal. A korábbi böngészős reteszt igazolta a galériát és a kiskép használatát, a multipart PoC pedig elkülönített környezetben mérte a kész rész megőrzését.
 
-A következő kéziratváltozatot a teljes multipart alkalmazáspróba, a metadata-processor és a két átviteli mód összehasonlító mérése egészíti ki. A jelenlegi korlátok közé tartozik az egyetlen részből álló képek teljes újraküldése, a bizonytalan írások utáni foglalás igazolt lezárásának igénye és a még nyitott életciklus-funkciók. A végleges értékelés a mérések, a kipróbált telepítés és a felhasználói próbák eredményeire épül majd.
+A jelenlegi korlátok közé tartozik a bizonytalan írások utáni foglalás igazolt lezárásának igénye és a még nyitott életciklus-funkciók. A tiszta helyi telepítési próba és a technikai mérések elkészültek. A végső felhasználói értékeléshez külső résztvevők próbája és visszajelzése szükséges.
 
 ## Hivatkozások
 

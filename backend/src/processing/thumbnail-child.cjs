@@ -177,6 +177,13 @@ async function main() {
   const input = await sharp(bytes, options).timeout({ seconds: policy.decodeTimeoutSeconds }).metadata();
   if (input.format !== format) fail('PROCESSOR_INPUT_INVALID');
   validateDimensions(input, policy);
+  if (process.argv[2] === 'image-metadata') {
+    // Exercise the supported decoder before publishing metadata from a recognizable but broken image.
+    await sharp(bytes, options).timeout({ seconds: policy.decodeTimeoutSeconds })
+      .resize({ width: 32, height: 32, fit: 'inside', fastShrinkOnLoad: false }).raw().toBuffer();
+    finish({ ok: true, width: input.width, height: input.height, capturedAt: require('./image-captured-at.cjs')(input.exif) });
+    return;
+  }
   const output = await sharp(bytes, options).timeout({ seconds: policy.decodeTimeoutSeconds })
     .autoOrient().resize({ width: policy.width, height: policy.height, fit: 'inside', withoutEnlargement: true })
     .toColourspace('srgb').webp({ quality: policy.quality, alphaQuality: policy.alphaQuality, effort: policy.effort,

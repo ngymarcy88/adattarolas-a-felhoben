@@ -28,7 +28,11 @@ it('requests a thumbnail when the mounted visible card changes from queued to su
   app.unmount(); previews.dispose(); processing.dispose();
 });
 
-const dialog = clientComponent('PreviewDialog', { '../file-content-type': fileTypes, '../api/preview': { downloadClient: { get: vi.fn() } }, '../gallery/modal': modal, './GalleryImage.vue': componentModule(image) });
+const metadataPanel = clientComponent('ImageMetadataPanel', { '../api/processing': {
+  imageMetadataClient: { status: vi.fn().mockResolvedValue({ state: 'NOT_SCHEDULED', retryable: false, retryRevision: 0, result: null }), retry: vi.fn() },
+} });
+const dialog = clientComponent('PreviewDialog', { '../file-content-type': fileTypes, '../api/preview': { downloadClient: { get: vi.fn() } },
+  '../gallery/modal': modal, './GalleryImage.vue': componentModule(image), './ImageMetadataPanel.vue': componentModule(metadataPanel) });
 it('loads ready thumbnails through the real gallery parent lifecycle', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} });

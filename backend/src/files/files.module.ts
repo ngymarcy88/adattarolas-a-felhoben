@@ -10,6 +10,8 @@ import { MultipartLimits } from '../multipart/multipart.limit';
 import { MultipartFilePipe } from '../multipart/multipart.dto';
 import { ProcessingController } from './processing.controller';
 import { ProcessingApiService } from './processing-api.service';
+import { ImageMetadataApiService } from './image-metadata-api.service';
+import { ImageMetadataController } from './image-metadata.controller';
 import { ProcessingStatusPipe, ProcessingRetryPipe } from './processing.dto';
 import { ProcessingStatusGuard, ProcessingRetryGuard, ThumbnailUrlGuard } from './processing.guard';
 import { UploadStateService } from './upload-state.service';
@@ -32,6 +34,7 @@ import { FileListGuard } from './file-list.guard';
 import { FilePreviewService } from './file-preview.service';
 import { FilePreviewGuard } from './file-preview.guard';
 
-@Module({ imports: [AuthModule, PrismaModule, StorageModule, ProcessingModule], controllers: [UppyController, FilesController, ProcessingController, MultipartController, TusStagingController],
-  providers: [TusStagingService, TusCleanupService, UppySameOriginGuard, MultipartService, MultipartImportsService, MultipartStore, MultipartLimits, MultipartFilePipe, MultipartGuard, ProcessingApiService, ProcessingStatusPipe, ProcessingRetryPipe, ProcessingStatusGuard, ProcessingRetryGuard, ThumbnailUrlGuard, FilePreviewService, FilePreviewGuard, FileListService, FileListQueryPipe, FileListGuard, UploadStateService, UploadConfirmService, FileIdPipe, UploadConfirmGuard, UploadCleanupService, UploadCleanupWorker, UploadInitService, UploadInitValidationPipe, UploadInitGuard] })
+@Module({ imports: [AuthModule, PrismaModule, StorageModule, ProcessingModule],
+  controllers: [UppyController, FilesController, ProcessingController, ImageMetadataController, MultipartController, TusStagingController],
+  providers: [TusStagingService, TusCleanupService, UppySameOriginGuard, MultipartService, MultipartImportsService, MultipartStore, MultipartLimits, MultipartFilePipe, MultipartGuard, ProcessingApiService, ImageMetadataApiService, ProcessingStatusPipe, ProcessingRetryPipe, ProcessingStatusGuard, ProcessingRetryGuard, ThumbnailUrlGuard, FilePreviewService, FilePreviewGuard, FileListService, FileListQueryPipe, FileListGuard, UploadStateService, UploadConfirmService, FileIdPipe, UploadConfirmGuard, UploadCleanupService, UploadCleanupWorker, UploadInitService, UploadInitValidationPipe, UploadInitGuard] })
 export class FilesModule {}

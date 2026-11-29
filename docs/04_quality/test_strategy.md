@@ -1,5 +1,17 @@
 # Test strategy
 
+## Külső SZD2 felhasználói próba
+
+A szerzőtől független próbafelhasználók ugyanazt az azonosított alkalmazásverziót kapják, szintetikus képekkel. A feladatok célját megkapják, a kattintási sorrendet és a hibák megoldását csak akkor, ha elakadnak.
+
+| Feladat | Megfigyelendő |
+|---|---|
+| Több kép feltöltése, az egyik megszakítása és folytatása | Megtalálja-e a folytatást és érthető-e, melyik fájlt kell újra kiválasztani |
+| Egy feldolgozási hibát tartalmazó köteg eredményének értelmezése | Megtalálja-e a kész képet és a hibát, meg tudja-e nyitni az eredetit |
+| Egy dátumozott és egy dátum nélküli kép adatainak megkeresése | El tudja-e különíteni a készítés idejét a feltöltés idejétől, értelmezi-e a hiányzó értéket |
+
+Rögzítendő a próba dátuma, verziója, anonim résztvevői szerepe, feladatonként a siker, elakadás és segítségigény, majd a visszajelzés és az esetleges javítás utáni újrapróba. Valódi e-mail, név, token és eredeti privát fotó ne kerüljön a riportba. A fejlesztői automatizált ellenőrzés külön bizonyíték.
+
 **Unit-first stratégia – a technikai alap tesztjei implementáltak, a termékmátrix tervezett.**
 
 ## Cél és hatókör

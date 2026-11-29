@@ -6,7 +6,7 @@ import { ProcessingStateService } from './processing-state.service';
 import { PROCESSING_FAILURE_CODES, ProcessingStateError, type Claim, type ProcessingFailureCode } from './processing-state.types';
 import { ProcessorError } from './processor-error';
 import type { Processor } from './processor.interface';
-import type { ThumbnailResult } from './thumbnail-processor';
+import { imageMetadataPolicy, type ImageMetadataResult, type ThumbnailResult } from './thumbnail-processor';
 import { ProcessingPublicationError, ProcessingPublicationService } from './processing-publication.service';
 import { assertWebpOutput } from './webp-output';
 
@@ -26,8 +26,9 @@ export class ThumbnailWorker implements OnModuleInit, OnModuleDestroy {
   private active?: Promise<void>;
   constructor(private readonly state: ProcessingStateService,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
-    @Inject(THUMBNAIL_PROCESSOR) private readonly processor: Processor<ThumbnailResult>,
-    private readonly publication: ProcessingPublicationService) {}
+    @Inject(THUMBNAIL_PROCESSOR) private readonly processor: Processor<ThumbnailResult | ImageMetadataResult>,
+    private readonly publication: ProcessingPublicationService,
+    private readonly metadataRunner?: ThumbnailWorker) {}
 
   onModuleInit(): void {
     this.timer = setInterval(() => { void this.runOnce(); }, THUMBNAIL_WORKER_LIMITS.pollMs);
@@ -38,12 +39,13 @@ export class ThumbnailWorker implements OnModuleInit, OnModuleDestroy {
     if (this.shutdown.signal.aborted) return Promise.resolve();
     if (this.active) return this.active;
     this.active = this.tick().catch(() => { this.logger.warn({ event: 'thumbnail_poll_failed', code: 'PROCESSING_DATABASE_UNAVAILABLE' }); })
+      .then(() => this.shutdown.signal.aborted ? undefined : this.metadataRunner?.runOnce())
       .finally(() => { this.active = undefined; });
     return this.active;
   }
   async stop(): Promise<void> {
     this.shutdown.abort(); if (this.timer) clearInterval(this.timer);
-    await this.active;
+    await Promise.all([this.active, this.metadataRunner?.stop()]);
   }
   async onModuleDestroy(): Promise<void> { await this.stop(); }
 
@@ -54,7 +56,8 @@ export class ThumbnailWorker implements OnModuleInit, OnModuleDestroy {
       let claim: Claim | null;
       let recovery = true;
       try {
-        claim = await this.state.claimRecovery(candidate.ownerId, candidate.fileObjectId, candidate.id, this.leaseOwner);
+        claim = this.processor.key === imageMetadataPolicy.key ? null
+          : await this.state.claimRecovery(candidate.ownerId, candidate.fileObjectId, candidate.id, this.leaseOwner);
         if (!claim) { recovery = false; claim = await this.state.claim(candidate.ownerId, candidate.fileObjectId, candidate.id, this.leaseOwner, true); }
       } catch (error) {
         if (error instanceof ProcessingStateError && sourceFailures.has(error.code)) {
@@ -121,7 +124,8 @@ export class ThumbnailWorker implements OnModuleInit, OnModuleDestroy {
         await this.state.captureSource(claim, sha256, head.etag); await check();
         const output = await this.processor.process(input, view.file.detectedMimeType!, controller.signal); await check();
         publishing = true;
-        await this.publication.publish(claim, output, { sha256, etag: head.etag }, controller.signal, true);
+        if (output.kind === 'metadata') await this.state.finalizeImageMetadata(claim, output);
+        else await this.publication.publish(claim, output, { sha256, etag: head.etag }, controller.signal, true);
       }
     } catch (error) {
       // Shutdown/lease loss and unknown publication commits retain their durable state for restart.

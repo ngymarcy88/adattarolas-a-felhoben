@@ -1,5 +1,23 @@
 # Test report
 
+## Két képfeldolgozó, worker-helyreállítás és tiszta telepítés – 2026-11-28
+
+**Verzió és környezet.** `aa9b448`, WSL Node 22.23.2, Docker Desktop, PostgreSQL 17.9, MinIO, tusd 2.10.3 és Chromium. A próbához új Compose-projekt, új hitelesítő adatok, üres PostgreSQL/MinIO/staging kötetek és elkülönített loopback portok készültek. A `db-migrate` és a `minio-init` 0-val zárt, a `20261128000100_image_metadata` migrációt a normál indulás alkalmazta. A korábbi helyi környezet futott tovább.
+
+| Próba | Tényleges eredmény |
+|---|---|
+| **Tiszta telepítés, azonos gépen.** Compose build és indulás új kötetekkel, használat a böngészőben. | **PASS.** Belépés, 64 × 40 px-es szintetikus PNG feltöltése a panelről, kész kiskép és eredeti előnézet. Az előnézet a helyes méretet és a „Nincs megadva” értéket mutatta. Escape után a fókusz visszaállt a megnyitó gombra. |
+| **Két processor a valós tus és single-PUT úton.** 72 × 48 px-es dátumozott JPEG, 100 × 60 px-es időpont nélküli PNG és 48 bájtra csonkolt PNG. | **PASS.** A JPEG átvitele a HEAD által igazolt 271. bájttól folytatódott. Képadatok: `2024-02-29T12:30:45`, `null`, illetve `FAILED`. A csonka fájlhoz nem készült kiskép, a két érvényes képhez igen. A MinIO-ból visszaolvasott eredetik SHA-256 értéke egyezett. |
+| **Hozzáférés és retry.** Saját, idegen és anonim kérés, illetve végleges inputhiba újrapróbálása. | **PASS.** A képadat-válasz `no-store`, csak méretet és opcionális időpontot tartalmazott. Idegen olvasás és retry 404, anonim olvasás 401, a csonka kép újrapróbálása 409. |
+| **Worker SIGKILL futó képadat-feladatnál.** 6500 × 5500 px-es szintetikus PNG. A teszt a dekóder child folyamatát röviden szüneteltette, majd a workert leállította és elindította. | **PASS.** Leállításkor képadat `RUNNING`, fence 1, kiskép `SUCCEEDED`. Újraindítás után képadat `SUCCEEDED`, fence 2, a kiskép az első attemptnél maradt. Mindkét processorhoz egy siker-audit maradt. Négy eredeti és három kiskép, 481 572 + 670 = 482 242 bájt használat, 0 bájt foglalás. Az eredeti leállított worker mellett is visszaolvasható volt egyező hash-sel. |
+| **Csak a hibás képadat-feladat újrapróbálása Chromiumból.** Három képadat-dekóder timeoutot idéztünk elő a child folyamat rövid megállításával, majd a nagy előnézetből újrapróbáltuk. | **PASS.** A külön újrapróbálás 202-t adott, retry revision 1. A képadat a negyedik kísérletben elkészült. Az eredeti a retry előtt és után is betöltődött, a kiskép első próbálkozása és az egyetlen származtatott objektum megmaradt. Mindkét processornál egy siker-audit volt. |
+
+Az első restart-próbában a worker előbb befejezte a képadat-feladatot, mint ahogy a SIGKILL megérkezett. Ebből nem született restart-bizonyíték. Az ismétlésben a leállítás tartósan futó feladatot ért. A tiszta telepítés azonos fizikai gépen történt. A külső UAT és a felhasználói visszajelzések beépítése nyitott. A sikeresen végrehajtott próbákhoz mérési JSON és redigálásra nem szoruló, kizárólag szintetikus képernyőkép tartozik. [Futtatási adatok](../assets/evidence/image-metadata-2026-11-28.json) · [Képadatok az előnézetben](../assets/screenshots/image-metadata-preview-2026-11-28.png).
+
+A próbakörnyezet frontendje a `15173` porton futott, a böngésző azonos originről érte el a `/api/v1` proxyt. A közvetlen API, a MinIO és a PostgreSQL a `13000`, `19000` és `15432` portot kapta. A futtatás a meglévő Compose-fájlokat és a tus overlayt használta.
+
+WSL-ben a typecheck és a build sikerült. A két suite kezdeti eltérését az új DI-provider és a kliensoldali tesztrenderer hiányzó komponensleképezése okozta. A javítás után az érintett 78 backend- és 3 frontendteszt újrafuttatása sikerült. Az új három metadata-unit a tényleges helyi dekóderkimenetet, a hiányzó időpontot, a csonka képet, az idegen tulajdonost, a lejárt fence-t, a tranzakciós rollbacket és az egyszeri auditot ellenőrzi.
+
 ## Uppy6 Companion-illesztés és folytatható panel – 2026-11-03
 
 **Verzió/környezet:** `feature/multipart-upload-panel`, alapcommit `0ac5ece`, véglegesített állapot a PR headben; WSL Linux Node22.23.2/npm10.9.8, pinned Uppy core/aws-s36.3.0, meglévő Jest/Vitest/Vue. A felhasználó elvetette az Uppy5-öt és kifejezetten engedélyezte a szerverillesztés áttervezését. ADR-018, meglévő Nest Companion-kompatibilis JSON route-ok és Vite/nginx same-origin `/api` proxy. Nincs új Companion szolgáltatás, privát library-patch, séma/migráció, e2e keret vagy automatikus cleanup; az alkalmazás DB/bucket nem módosult ebben az ellenőrzésben.
