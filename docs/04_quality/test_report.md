@@ -1,5 +1,11 @@
 # Test report
 
+## Import fájlszám és galériafrissítés – 2026-12-03
+
+A technikai előpróbában két felvett fájl mellett az import gombján „0 fájl” maradt, a kisebb kép pedig csak a teljes feltöltési sor megállása után jelent meg. A javított frontend a szerver által felvett fájlokat számolja, és minden sikeres ACTIVE confirm után jelzi a változást a galériának. A galéria a közel egy időben érkező jelzéseket összevonja.
+
+**Chromium, helyi Compose, tus overlay.** Új szintetikus fiókban a 3 968 190 bájtos `resume.png` és a 4 807 bájtos `no-capture-date.png` egyszerre indult, a böngésző feltöltési sebességét korlátoztuk. Az import gombja 2 fájlt jelzett. A kisebb kép már akkor megjelent a saját fájlok között, amikor a nagyobb átvitel még futott. Végül mindkét kép megjelent. **Frontend-ellenőrzés:** 467 teszt, typecheck és build sikeres. A független felhasználói próba külön követendő.
+
 ## Két képfeldolgozó, worker-helyreállítás és tiszta telepítés – 2026-11-28
 
 **Verzió és környezet.** `aa9b448`, WSL Node 22.23.2, Docker Desktop, PostgreSQL 17.9, MinIO, tusd 2.10.3 és Chromium. A próbához új Compose-projekt, új hitelesítő adatok, üres PostgreSQL/MinIO/staging kötetek és elkülönített loopback portok készültek. A `db-migrate` és a `minio-init` 0-val zárt, a `20261128000100_image_metadata` migrációt a normál indulás alkalmazta. A korábbi helyi környezet futott tovább.

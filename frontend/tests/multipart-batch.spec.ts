@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { fixture, id, image, item, transfer, settled } from './helpers/multipart-fixture';
+import { fixture, id, image, imported, item, transfer, settled } from './helpers/multipart-fixture';
 import { UploadRequestError } from '../src/api/uploads';
 import { hashImage } from '../src/upload/multipart-batch';
 afterEach(()=>vi.useRealTimers());
@@ -71,12 +71,16 @@ it('restores the staged transfer, checks the selected content and publishes thro
 it('hashes actual bytes rather than name or modification time',async()=>{
  const a=image();expect(await hashImage(a)).toMatch(/^[a-f0-9]{64}$/);expect(await hashImage(new File([a],'renamed.png'))).toBe(await hashImage(a));expect(await hashImage(new File(['other'],'image.png'))).not.toBe(await hashImage(a));
 });
-it.each([{mode:'S3',staged:false},{mode:'tus',staged:true}])('uses at most two global workers and coalesces ACTIVE notifications for $mode',async({staged})=>{
+it.each([{mode:'S3',staged:false},{mode:'tus',staged:true}])('notifies each confirmed $mode file while other files are still running',async({staged})=>{
  const f=fixture(staged);const releases:(()=>void)[]=[];let running=0,max=0;
+ f.client.createImport.mockResolvedValue({...imported(),acceptedFileCount:0});
  const driver=staged?f.tusDriver:f.driver;
  driver.mockImplementation(()=>new Promise<void>(resolve=>{running++;max=Math.max(max,running);releases.push(()=>{running--;resolve();});}));
  f.batch.add([image(),image(),image()]);f.batch.start();await vi.waitFor(()=>expect(releases).toHaveLength(2));expect(f.client.createImport).toHaveBeenCalledTimes(1);expect(f.batch.state.completionVersion).toBe(0);
- releases[0]();await vi.waitFor(()=>expect(releases).toHaveLength(3));expect(f.batch.state.completionVersion).toBe(0);releases[1]();releases[2]();await settled(f);expect(max).toBe(2);expect(f.batch.summary.value.success).toBe(3);expect(f.batch.state.completionVersion).toBe(1);f.batch.dispose();
+ expect(f.batch.state.imports[0].acceptedFileCount).toBe(2);
+ releases[0]();await vi.waitFor(()=>expect(releases).toHaveLength(3));expect(f.batch.state.completionVersion).toBe(1);
+ expect(f.batch.state.imports[0].acceptedFileCount).toBe(3);
+ releases[1]();releases[2]();await settled(f);expect(max).toBe(2);expect(f.batch.summary.value.success).toBe(3);expect(f.batch.state.completionVersion).toBe(3);f.batch.dispose();
 });
 it('keeps one file failure isolated and notifies the partial ACTIVE success once',async()=>{
  const f=fixture();f.client.confirm.mockRejectedValueOnce(new UploadRequestError('UPLOAD_VALIDATION_FAILED'));f.batch.add([image(),image()]);f.batch.start();await settled(f);expect(f.batch.summary.value).toMatchObject({success:1,failed:1});expect(f.batch.state.completionVersion).toBe(1);f.batch.dispose();
