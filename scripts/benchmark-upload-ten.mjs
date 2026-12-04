@@ -5,13 +5,18 @@ import { request } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 import { crc32 } from 'node:zlib';
 import pg from 'pg';
+import { recreateWorker } from './benchmark-worker-restart.mjs';
 
 const [mode, scenario, fixture, output, size = '10'] = process.argv.slice(2);
-assert(['restart', 'tus'].includes(mode) && ['normal', 'interrupted'].includes(scenario) && fixture && output && ['10', '50'].includes(size),
-  'Usage: node scripts/benchmark-upload-ten.mjs restart|tus normal|interrupted source.png result.json [10|50]');
+assert(['restart', 'tus'].includes(mode) && ['normal', 'interrupted', 'worker-restart'].includes(scenario) && fixture && output && ['10', '50'].includes(size),
+  'Usage: node scripts/benchmark-upload-ten.mjs restart|tus normal|interrupted|worker-restart source.png result.json [10|50]');
+process.loadEnvFile(process.env.BENCHMARK_ENV_FILE || '.env');
 const fileCount = Number(size);
-const origin = 'http://127.0.0.1:5173';
-const minio = 'http://127.0.0.1:9000';
+const origin = new URL(process.env.FRONTEND_PUBLIC_URL).origin;
+const minio = new URL(process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT).origin;
+const database = new URL(process.env.DATABASE_URL);
+assert([new URL(origin), new URL(minio), database].every(url => ['127.0.0.1', 'localhost'].includes(url.hostname)),
+  'Benchmark services must be local');
 const apiBase = origin + '/api/v1';
 const interruptedPrefix = 96 * 1024;
 const chunkSize = 16 * 1024;
@@ -22,12 +27,13 @@ const processingPollMs = fileCount === 50 ? 3500 : 1500;
 const processingDeadlineMs = fileCount === 50 ? 240_000 : 150_000;
 const waits = { capacity: [], rateLimited: [] };
 let admissionTail = Promise.resolve();
-const processors = new Set(['SUCCEEDED', 'FAILED']);
+const terminal = new Set(['SUCCEEDED', 'FAILED']);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const source = await readFile(fixture);
 const iend = source.length - 12;
 assert(source.subarray(iend + 4, iend + 8).equals(Buffer.from('IEND')) && source.length > interruptedPrefix && source.length < 5 * 1024 * 1024 - 64);
+const expectedDimensions = [source.readUInt32BE(16), source.readUInt32BE(20)];
 const inputs = Array.from({ length: fileCount }, (_, index) => {
   const number = index + 1;
   const text = Buffer.from('test\0fixture-' + number);
@@ -84,7 +90,7 @@ function summarizeWait(intervals) {
   return { responses: intervals.length, wallMs: Math.round(wallMs) };
 }
 
-async function limitedRequest(path, options) {
+async function limitedRequest(path, options = {}) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const result = await api(path, { ...options, statuses: [...(options.statuses ?? [200]), 429] });
     if (result.response.status !== 429) return result;
@@ -201,38 +207,77 @@ async function upload(input, importId) {
     sent: input.bytes.length + (interrupted ? interruptedPrefix - retained : 0) };
 }
 
-async function verifyCommittedInputs() {
-  process.loadEnvFile();
-  const database = new URL(process.env.DATABASE_URL);
-  assert(['127.0.0.1', 'localhost'].includes(database.hostname), 'Benchmark DB must be local');
-  const db = new pg.Client({ connectionString: database.toString(), connectionTimeoutMillis: 5000 });
-  try {
-    await db.connect();
-    const { rows } = await db.query(`SELECT u."usedStorageBytes"::text AS used, u."reservedStorageBytes"::text AS reserved,
-      f."originalName" AS name, f.status AS state, f."sizeBytes"::text AS size, t."verifiedSha256" AS sha256,
-      j.state AS processing, j."lastErrorCode" AS "processingError", COALESCE(d."sizeBytes",0)::text AS derived,
-      (SELECT count(*)::int FROM "AuditEvent" a WHERE a."resourceId"=f.id AND a.action='UPLOAD_CONFIRMED') AS confirms
-      FROM "User" u JOIN "FileObject" f ON f."ownerId"=u.id JOIN "MultipartTransfer" t ON t."fileObjectId"=f.id
-      JOIN "ProcessingJob" j ON j."fileObjectId"=f.id LEFT JOIN "DerivedObject" d ON d."jobId"=j.id
-      WHERE u."displayName"=$1 ORDER BY f."originalName"`, [accountName]);
-    assert.equal(rows.length, inputs.length);
-    const derivedBytes = rows.reduce((sum, row) => sum + Number(row.derived), 0);
-    const total = inputs.reduce((sum, input) => sum + input.bytes.length, 0);
-    for (const [index, row] of rows.entries()) {
-      const input = inputs[index];
-      assert.deepEqual([row.name, row.state, Number(row.size), row.sha256, row.processing, row.confirms],
-        [input.name, 'ACTIVE', input.bytes.length, input.sha256, input.expectedProcessing, 1], 'Database file/processing mismatch for ' + input.name);
-      assert.equal(Number(row.used), total + derivedBytes);
-      assert.equal(Number(row.reserved), 0);
-      if (input.expectedProcessing === 'FAILED') assert.equal(row.processingError, 'PROCESSOR_INPUT_INVALID');
+const db = new pg.Client({ connectionString: database.toString(), connectionTimeoutMillis: 5000, statement_timeout: 10000 });
+
+async function processingRows() {
+  const { rows } = await db.query(`SELECT f."originalName" AS name, f.status AS state, f."sizeBytes"::int AS size,
+    u."usedStorageBytes"::int AS used, u."reservedStorageBytes"::int AS reserved, t."verifiedSha256" AS sha256,
+    j."processorKey" AS processor, j."processorVersion" AS version, j.state AS processing, j.fence::int AS fence,
+    j."totalAttemptCount" AS attempts, j."lastErrorCode" AS error, j."leaseUntil" AS "leaseUntil",
+    j."imageWidth" AS width, j."imageHeight" AS height, j."imageCapturedAt" AS "capturedAt",
+    d.state AS "derivedState", d."sizeBytes"::int AS derived, d.sha256 AS "derivedSha256",
+    (SELECT count(*)::int FROM "AuditEvent" a WHERE a."resourceId"=f.id AND a.action='UPLOAD_CONFIRMED') AS confirms,
+    (SELECT count(*)::int FROM "AuditEvent" a WHERE a."resourceId"=f.id AND a.action='PROCESSING_SUCCEEDED'
+      AND a.metadata->>'processorKey'=j."processorKey") AS publications
+    FROM "User" u JOIN "FileObject" f ON f."ownerId"=u.id JOIN "MultipartTransfer" t ON t."fileObjectId"=f.id
+    LEFT JOIN "ProcessingJob" j ON j."fileObjectId"=f.id LEFT JOIN "DerivedObject" d ON d."jobId"=j.id
+    WHERE u."displayName"=$1 AND f.status='ACTIVE' ORDER BY f."originalName", j."processorKey"`, [accountName]);
+  return rows;
+}
+
+async function restartSnapshot() {
+  const rows = await processingRows();
+  const active = rows.find(row => row.processor === 'image-metadata' && row.processing === 'RUNNING');
+  return {
+    completedOriginals: new Set(rows.map(row => row.name)).size,
+    jobs: rows.filter(row => row.name === active?.name).map(({ name, processor, processing, fence, attempts, leaseUntil, publications }) =>
+      ({ name, processor, processing, fence, attempts, leaseUntil, publications })),
+  };
+}
+
+async function verifyCommittedInputs(rows, uploaded) {
+  assert.equal(rows.length, inputs.length * 2);
+  const derivedBytes = rows.reduce((sum, row) => sum + (row.derived ?? 0), 0);
+  const originalBytes = inputs.reduce((sum, input) => sum + input.bytes.length, 0);
+  const usedBytes = originalBytes + derivedBytes;
+  for (const [index, input] of inputs.entries()) {
+    const jobs = rows.filter(row => row.name === input.name);
+    assert.deepEqual(jobs.map(row => row.processor), ['image-metadata', 'thumbnail']);
+    const [metadata, thumbnail] = jobs;
+    for (const job of jobs) {
+      assert.deepEqual([job.state, job.size, job.sha256, job.processing, job.confirms, job.used, job.reserved],
+        ['ACTIVE', input.bytes.length, input.sha256, input.expectedProcessing, 1, usedBytes, 0], 'DB invariant failed for ' + input.name);
+      assert.equal(job.version, '1.0.0');
+      assert.equal(job.publications, input.expectedProcessing === 'SUCCEEDED' ? 1 : 0);
     }
-    return { originals: rows.length, originalBytes: total, derivedBytes, usedBytes: total + derivedBytes, reservedBytes: 0 };
-  } finally {
-    await db.end();
+    const file = '/files/' + uploaded[index].fileId;
+    await verifyObject(file + '/download-url', input.bytes.length, input.sha256);
+    if (input.expectedProcessing === 'FAILED') {
+      assert(jobs.every(job => job.error === 'PROCESSOR_INPUT_INVALID' && job.derived === null));
+      continue;
+    }
+    assert.deepEqual([metadata.width, metadata.height, metadata.capturedAt, metadata.derived], [...expectedDimensions, null, null]);
+    assert.equal(thumbnail.derivedState, 'READY');
+    assert(thumbnail.derived > 0);
+    await verifyObject(file + '/thumbnail-url', thumbnail.derived, thumbnail.derivedSha256);
   }
+  return { originals: inputs.length, originalBytes, derivedBytes, usedBytes, reservedBytes: 0,
+    thumbnails: rows.filter(row => row.derivedState === 'READY').length,
+    metadataResults: rows.filter(row => row.processor === 'image-metadata' && row.processing === 'SUCCEEDED').length };
+}
+
+async function verifyObject(path, size, sha256) {
+  const { data: { url } } = await limitedRequest(path);
+  assert.equal(new URL(url).origin, minio);
+  const object = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' });
+  assert.equal(object.status, 200);
+  const bytes = Buffer.from(await object.arrayBuffer());
+  assert.equal(bytes.length, size);
+  assert.equal(digest(bytes), sha256, 'Stored bytes differ');
 }
 
 try {
+  await db.connect();
   await authenticate('/auth/register', { ...credentials, displayName: accountName }, 201);
   const login = await authenticate('/auth/login', credentials, 200);
   cookie = login.headers.get('set-cookie')?.split(';', 1)[0];
@@ -241,45 +286,51 @@ try {
   const { data } = await api('/imports', { method: 'POST', body: {}, key: randomUUID(), statuses: [201] });
   const parallel = [inputs.filter((_, i) => i % 2 === 0), inputs.filter((_, i) => i % 2 === 1)];
   let finished = 0;
-  const lanes = await Promise.all(parallel.map(async files => {
+  const fault = scenario === 'worker-restart' ? recreateWorker(origin, fileCount, restartSnapshot) : Promise.resolve(null);
+  const uploads = Promise.all(parallel.map(async files => {
     const results = [];
     for (const input of files) {
       results.push(await upload(input, data.import.id));
       if (++finished % 10 === 0 && fileCount > 10) console.log(mode + ' ' + scenario + ' ' + finished + '/' + fileCount + ' originals');
     }
     return results;
-  }));
+  })).then(lanes => ({ lanes, originalsMs: Math.round(performance.now() - begin) }));
+  const [{ lanes, originalsMs }, restart] = await Promise.all([uploads, fault]);
   const uploaded = inputs.map((_, i) => lanes[i % 2][Math.floor(i / 2)]);
-  const originalsMs = Math.round(performance.now() - begin);
-  let items;
+  let state;
   const processingDeadline = performance.now() + processingDeadlineMs;
-  const groups = Array.from({ length: Math.ceil(uploaded.length / 20) }, (_, i) => uploaded.slice(i * 20, (i + 1) * 20));
   do {
-    const pages = await Promise.all(groups.map(group => limitedRequest('/files/processing/status',
-      { method: 'POST', body: { fileIds: group.map(item => item.fileId) } })));
-    items = pages.flatMap(page => page.data.items);
-    if (items.length === inputs.length && items.every(item => processors.has(item.state))) break;
+    state = await processingRows();
+    if (state.length === inputs.length * 2 && state.every(row => terminal.has(row.processing))) break;
     await delay(processingPollMs);
   } while (performance.now() < processingDeadline);
   const totalMs = Math.round(performance.now() - begin);
-  assert.equal(items.length, inputs.length);
-  assert(items.every(item => processors.has(item.state)), 'Processing deadline reached: ' + items.map(item => item.state).join(','));
-  for (const [index, item] of uploaded.entries()) {
-    const { data: { url } } = await api('/files/' + item.fileId + '/download-url');
-    assert.equal(new URL(url).origin, minio);
-    const object = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' });
-    assert.equal(object.status, 200);
-    assert.equal(digest(Buffer.from(await object.arrayBuffer())), inputs[index].sha256, 'Stored bytes differ');
+  assert(state.every(row => terminal.has(row.processing)), 'Processing deadline reached: ' + state.map(row => row.processing).join(','));
+  if (restart) {
+    restart.jobs = restart.jobs.map(before => {
+      const { processing, fence, attempts, publications } = state.find(row => row.name === before.name && row.processor === before.processor);
+      if (before.processing === 'RUNNING') {
+        assert(processing === 'SUCCEEDED' && fence > before.fence && publications === 1, 'Interrupted job did not recover');
+      } else if (before.processing === 'SUCCEEDED') {
+        assert.deepEqual({ fence, attempts, publications }, { fence: before.fence, attempts: before.attempts, publications: before.publications });
+      }
+      return { before, after: { processing, fence, attempts, publications } };
+    });
   }
-  const db = await verifyCommittedInputs();
+  const verified = await verifyCommittedInputs(state, uploaded);
   const rows = inputs.map((input, i) => ({ name: input.name, size: input.bytes.length, sha256: input.sha256,
-    prefixSent: uploaded[i].prefixSent, retained: uploaded[i].retained, sent: uploaded[i].sent, processing: items.find(item => item.fileId === uploaded[i].fileId)?.state }));
-  const result = { mode, scenario, originalsMs, totalMs, sentBytes: rows.reduce((sum, row) => sum + row.sent, 0),
+    prefixSent: uploaded[i].prefixSent, retained: uploaded[i].retained, sent: uploaded[i].sent,
+    processing: Object.fromEntries(state.filter(row => row.name === input.name).map(row => [row.processor, row.processing])) }));
+  const result = { revision: process.env.BENCHMARK_REVISION ?? null, mode, scenario, fileCount, originalsMs, totalMs, restart,
+    sentBytes: rows.reduce((sum, row) => sum + row.sent, 0),
     resentBytes: rows.reduce((sum, row) => sum + row.prefixSent - row.retained, 0),
-    waiting: { capacity: summarizeWait(waits.capacity), rateLimited: summarizeWait(waits.rateLimited) }, db, rows };
+    waiting: { capacity: summarizeWait(waits.capacity), rateLimited: summarizeWait(waits.rateLimited) }, db: verified, rows };
   await writeFile(output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });
-  console.log(JSON.stringify({ mode, scenario, originalsMs, totalMs, sentBytes: result.sentBytes, resentBytes: result.resentBytes, waiting: result.waiting, ...db }));
+  console.log(JSON.stringify({ mode, scenario, originalsMs, totalMs, restart, sentBytes: result.sentBytes,
+    resentBytes: result.resentBytes, waiting: result.waiting, ...verified }));
 } catch (error) {
   console.error('Benchmark failed: ' + (error instanceof assert.AssertionError ? error.message.split('\n')[0] : error.message).slice(0, 160));
   process.exitCode = 1;
+} finally {
+  await db.end();
 }

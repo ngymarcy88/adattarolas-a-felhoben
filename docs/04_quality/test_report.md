@@ -1,5 +1,42 @@
 # Test report
 
+## Köteg közbeni worker-újraindítás a kiadásjelölten – 2026-12-04
+
+**Kiadásjelölt és környezet.** A `595d79c` alkalmazáskód a #68-as PR rögzített commitja. A mérést Windows és WSL alatt, Node 22.23.2-vel, Docker Desktop Linux-konténerekben, PostgreSQL 17.9, MinIO és tusd mellett végeztük. A Quickstart szerinti környezet-inicializálás és Compose build új projektnévvel, külön loopback portokkal és üres PostgreSQL-, MinIO- és staging-kötetekkel futott. A `db-migrate` és a `minio-init` 0 kóddal zárult, a backend és a frontend egészséges lett. A tesztelt helyi alkalmazás a `16173` portról érhető el.
+
+**Bemenet és időzítés.** A korábbi mérés `small-resume.png` forrásából ugyanaz a 10, illetve 50 fájlos manifest készült, a végén egy 48 bájtos, csonka PNG-vel. A két feltöltési hely azonos ütemezést használt. A mérés az import indításától a két feldolgozó terminális állapotáig tartott. Az eredetik véglegesítési idejét külön rögzítettük. A DB lekérdezési köz 1,5, illetve 3,5 másodperc volt. A MinIO visszaolvasás és hash-ellenőrzés a mérési ablak után futott.
+
+**Hibapont.** A mérőszkript kivárta a futó képadat-dekódert, röviden felfüggesztette, és PostgreSQL-ből rögzítette a `RUNNING` állapotot. Ekkor a kötegnek még csak egy része volt végleges. A worker `SIGKILL` után 137-es kóddal állt le. Az újraindított worker ugyanazt a tartós sort dolgozta fel. A fájlátvitelt ebben a forgatókönyvben nem szakítottuk meg. A szkript az eredetik és kisképek teljes MinIO-visszaolvasását, az SHA-256 értékeket, az egyszeri auditot, a képadatot és a kvótát is ellenőrzi.
+
+| Mód | Köteg | Kész eredeti a leállításkor | Eredetik ideje (s) | Teljes idő (s) | Újraküldött bájt | Ép kiskép és képadat feldolgozónként |
+|---|---:|---:|---:|---:|---:|---:|
+| Újrakezdő S3 | 10 | 4 | 6,747 | 95,521 | 0 | 9 |
+| Bájtpontos tus | 10 | 4 | 7,001 | 95,755 | 0 | 9 |
+| Újrakezdő S3 | 50 | 2 | 248,612 | 262,648 | 0 | 49 |
+| Bájtpontos tus | 50 | 2 | 329,255 | 332,770 | 0 | 49 |
+
+**Eredmény.** Mind a négy futásban az első kép képadat-feladata `RUNNING` állapotból sikeresen helyreállt. A `fence` 1-ről 2-re, a kísérletszám 1-ről 2-re nőtt, egyszeri siker-audittal. A kész kiskép az első kísérletnél maradt. Mind a 120 eredeti és a 116 kiskép visszaolvasott SHA-256 értéke egyezett. A csonka kép mindkét feldolgozója `PROCESSOR_INPUT_INVALID` hibával, külön zárult. A használt hely futásonként 12 483 435 vagy 67 965 195 bájt volt a kötegmérettől függően, 0 bájt foglalással. Az eredetik egyszeri megerősítését és a két sikeres feldolgozás auditjait a PostgreSQL ellenőrzése igazolta. [Manifest és futásonkénti bizonyíték](../assets/evidence/upload-benchmark-worker-restart-2026-12-04.json)
+
+**Korlát.** Módonként és méretenként egy worker-újraindításos futás készült. Az 50-es tus-fiók létrehozásakor négy korábbi staging bejegyzés még foglalt helyet. A kliens 100,014 másodpercet várt staging miatt és 196,325 másodpercet a kéréskorlátnál, az 50-es S3-futásban a kéréskorlát 219,141 másodpercet tett ki. Ezek az idők átfedhetik a másik feltöltési hely munkáját. A minta a helyreállítást és az elszámolást igazolja a vizsgált helyi feltételek mellett.
+
+**Tiszta telepítés és Chromium-próba.** A friss telepítés után új szintetikus fiókkal a regisztráció, bejelentkezés és a tárhelypanel működött. A `no-capture-date.png` képet feltöltöttük, a galériában betöltött a kiskép, a nagy előnézetben megjelent a 640 × 400 px felbontás és a hiányzó készítési idő. Az eredeti letölthető volt. A kijelentkezés után a védett fiókoldal ismét a belépésre irányított. A próba azonos fizikai gépen, elkülönített környezetben történt. A másik gépes ellenőrzés és a független felhasználói próba nyitott.
+
+### Újrafuttatás
+
+Az elkülönített Compose-projektet a [Quickstart](../../README.md#quickstart--teljes-alkalmazás-docker-compose-zal) szerint, a mérésben megadott projektnévvel és env fájllal indítsd. A szkript WSL Node-ot és a repó gyökerében telepített npm-függőségeket használja. Az env fájlban a DB, frontend és MinIO címei a vizsgált projektre mutassanak. Ha a szokásos portok foglaltak, használj külön portokat Compose override-dal. A worker tényleges leállítása miatt a kijelölt projektben csak a mérés fusson. A Windows Docker CLI-re a `CLOUDVAULT_DOCKER_CLI` teljes útvonala is megadható.
+
+```bash
+export BENCHMARK_ENV_FILE=/path/to/isolated/.env
+export BENCHMARK_COMPOSE_PROJECT=cloudvault-benchmark
+export BENCHMARK_REVISION=595d79c
+docker compose --env-file "$BENCHMARK_ENV_FILE" -p "$BENCHMARK_COMPOSE_PROJECT" \
+  -f docker-compose.yaml -f docker-compose.tus-poc.yaml up -d --build --wait
+node scripts/benchmark-upload-ten.mjs tus worker-restart \
+  ../szakdoga-data/resume-test-2026-11-23/small-resume.png result.json 10
+```
+
+Az S3-futáshoz a Compose alapkonfigurációját használd és a `tus` paraméter helyett `restart` értéket adj. A nagy köteghez a parancs végén `50` adható. Minden futáshoz külön kimeneti fájl kell.
+
 ## Fiókkvóta, Kuka és időkorlátos megosztás – 2026-12-04
 
 **Verzió és környezet.** A `feature/file-lifecycle` ág az `a210eee` committól indult. A próba izolált Docker Compose-környezetben, PostgreSQL, MinIO, tusd és Chromium használatával futott, szintetikus fiókokkal és képekkel.
@@ -1248,7 +1285,7 @@ A várakozás kliensoldali. Az újratöltés előtti, szerverre fel nem vett sor
 
 **Mérés:** a küldött és az újraküldött bájt kizárólag kliensoldali bináris fájlpayload, fejlécek és TCP-többlet nélkül. Az eredetik ideje az import létrehozásától az utolsó confirmig, a teljes idő az utolsó kisképfeladat végállapotának észleléséig tart. A letöltéses SHA-256 és a PostgreSQL-ellenőrzés ezután futott. Minden futás elvárása 10 letölthető, egyező eredeti, 9 kész kiskép, a csonka fájlnál elkülönített feldolgozási hiba és pontos kvóta.
 
-A mérés a szokásos hitelesített HTTP-végpontokon és valós MinIO-kérésekkel fut. A kliensoldali átviteli korlátozás és a kapcsolat bontása a [mérőszkriptben](../../scripts/benchmark-upload-ten.mjs) található. WSL-ből, a repó gyökerében:
+A mérés a szokásos hitelesített HTTP-végpontokon és valós MinIO-kérésekkel futott. Az alábbi parancsok a novemberi, egy feldolgozós alkalmazás mérőszkriptjére vonatkoznak. A repó jelenlegi [mérőszkriptje](../../scripts/benchmark-upload-ten.mjs) mindkét feldolgozó eredményét ellenőrzi. WSL-ből, a repó gyökerében:
 
 ```bash
 node scripts/benchmark-upload-ten.mjs restart interrupted ../szakdoga-data/resume-test-2026-11-23/small-resume.png restart-interrupted.json
@@ -1271,7 +1308,7 @@ Az S3 az első két fájlnál 0 bájt befejezett részt igazolt. A tus mindkét 
 
 Mind a nyolc futásban tíz aktív eredeti lett, a MinIO-ból visszaolvasott SHA-256 értékek végig egyeztek, fájlonként egy megerősítési audit maradt. Kilenc kiskép elkészült, a csonka PNG kisképfeladata `PROCESSOR_INPUT_INVALID` hibával zárult. Fiókonként 11 066 709 bájt eredeti, 1 416 726 bájt kiskép, 12 483 435 bájt használt hely és 0 foglalás egyezett a PostgreSQL-ben.
 
-A második tus ismétlés első indítása a fiókbeállításkor 429-et kapott. A szerver felvételi korlátja megmaradt, a mérőszkript az időmérés előtt várta ki. A worker-újraindítással kiegészített 10 képes mérés nyitott. [Bemeneti manifest és futásonkénti mérési adatok](../assets/evidence/upload-benchmark-ten-2026-11-28.json).
+A második tus ismétlés első indítása a fiókbeállításkor 429-et kapott. A szerver felvételi korlátja megmaradt, a mérőszkript az időmérés előtt várta ki. A worker-újraindítást későbbi kiadásjelölttel vizsgáltuk. [Bemeneti manifest és futásonkénti mérési adatok](../assets/evidence/upload-benchmark-ten-2026-11-28.json).
 
 ### 50 képes összehasonlító próba, 2026-11-28
 

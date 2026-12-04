@@ -2,7 +2,7 @@
 
 **Szakdolgozati kézirat · v3 · 2026. november 28.**
 
-**Vizsgált implementáció:** a mérési alap `41fd543`, a két feldolgozót együtt tartalmazó próbaverzió `aa9b448`. A korábbi ábráknál és futtatásoknál az adott próba verziója és környezete szerepel.
+**Vizsgált implementáció:** a mérési alap `41fd543`, a két feldolgozót együtt tartalmazó próbaverzió `aa9b448`, a köteg közbeni újraindítás és a december 4-i tiszta telepítés kiadásjelöltje `595d79c`. A korábbi ábráknál és futtatásoknál az adott próba verziója és környezete szerepel.
 
 ## 1. Bevezetés és problémafelvetés
 
@@ -137,6 +137,14 @@ Az összehasonlítást 10 és 50 képpel, a `41fd543` verzión futtattuk. Az egy
 Az 50 képes tus-futások egyikén a 32 helyes átmeneti tárhely betelt, ami 25,004 másodperc mért várakozást okozott. A futásidőkben a kéréskorlát és a kisképfeldolgozás is szerepel. A két ismétlésből az újraküldött adatmennyiség különbsége látható. Általános gyorsulás megállapításához szélesebb mintára lenne szükség. A mérések még a thumbnail-feldolgozót futtató `41fd543` verzióhoz tartoznak. [10 képes mérés](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/64) · [50 képes mérés](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/65).
 
 A két feldolgozót futtató `aa9b448` verziót külön próbáltuk üres adatbázissal és objektumtárral. A megszakított képadat-feladat új workerben folytatódott, a már kész kisképnek nem lett új próbálkozása. A két processor sikerét egy-egy audit igazolta. A tiszta telepítés azonos gépen, külön kötetekkel futott. [Worker- és telepítési próba](04_quality/test_report.md#két-képfeldolgozó-worker-helyreállítás-és-tiszta-telepítés--2026-11-28).
+
+### 5.3. Újraindítás a köteg feldolgozása közben
+
+A decemberi próbán a worker folyamatát akkor állítottuk le, amikor egy már tárolt eredeti képadat-feldolgozása futott, a köteg többi fájljának egy része pedig még feltöltés alatt állt vagy várakozott. A PostgreSQL-ben azonosított feladat állapotát és a feldolgozási jogosultság sorszámát (`fence`) a leállítás előtt és a köteg befejezésekor ellenőriztük. A fájlhelyességet az eredetik és kisképek MinIO-visszaolvasása, a képadatokat és egyszeri elszámolást az adatbázis igazolta. [Kiadásjelölt mérési módszere](04_quality/test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04).
+
+A 10 és 50 képes köteget mindkét feltöltési móddal végigfuttattuk. Mind a négy esetben sikeresen elkészült a leállításkor futó képadat-feladat, a már publikált kiskép kísérletszáma megmaradt. Futásonként 9 vagy 49 helyes kiskép és képadat készült, a csonka kép hibája elkülönült. A worker leállítása egyik futásban sem okozott fájlpayload-újraküldést. A teljes kötegidő a 10 képes próbában 95,521–95,755 másodperc, az 50 képes próbában 262,648–332,770 másodperc volt. A nagy kötegnél az API-limit és tus esetén a staging várakozása is beleszámított. [Futásonkénti adatok](assets/evidence/upload-benchmark-worker-restart-2026-12-04.json).
+
+Ugyanezen a kiadásjelölten a tiszta Compose-telepítés után a böngészőből végigment a regisztráció, a képfeltöltés, az előnézet, az eredeti letöltése és a kijelentkezés. A telepítési próba elkülönített kötetekkel, azonos fizikai gépen futott.
 
 ## 6. Összefoglalás
 
