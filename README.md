@@ -22,6 +22,8 @@ A MinIO a biztonsági javítást tartalmazó, pontos upstream commitból épül,
 
 ## Quickstart – teljes alkalmazás Docker Compose-zal
 
+A fiókoldal **Tárhely** szakasza a használt, foglalt és teljes kvótát mutatja. Egy fájl előnézetéből lejáró megosztási link készíthető, illetve a fájl a Kukába helyezhető. A **Kuka** szakaszból 30 napig visszaállítható a fájl. A korábbi megosztási linkek érvényüket vesztik, az eredeti és a már elkészült kiskép addig is beleszámít a használt tárhelybe.
+
 A repository gyökerében, az első indítás előtt:
 
 ```bash

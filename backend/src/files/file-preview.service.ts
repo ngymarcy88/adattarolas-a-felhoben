@@ -32,9 +32,11 @@ export class FilePreviewService {
   }
 
   create(ownerId: string, id: string) { return this.createAccess(ownerId, id, 'inline'); }
-  download(ownerId: string, id: string) { return this.createAccess(ownerId, id, 'attachment'); }
+  download(ownerId: string, id: string, expiresNoLaterThan?: number) {
+    return this.createAccess(ownerId, id, 'attachment', expiresNoLaterThan);
+  }
 
-  private async createAccess(ownerId: string, id: string, disposition: 'inline' | 'attachment') {
+  private async createAccess(ownerId: string, id: string, disposition: 'inline' | 'attachment', expiresNoLaterThan = Infinity) {
     const file = await this.ownActive(ownerId, id);
     if (disposition === 'inline') this.assertType(file);
     let head;
@@ -46,7 +48,8 @@ export class FilePreviewService {
     }
 
     const ttl = Math.min(300, this.config.getOrThrow<AppConfig>('app').presignedUrlTtlSeconds);
-    const deadline = Date.now() + ttl * 1000;
+    const deadline = Math.min(Date.now() + ttl * 1000, expiresNoLaterThan);
+    if (deadline <= Date.now()) throw new ApiError('SHARE_LINK_INVALID_OR_EXPIRED');
     const requested = new Date(deadline);
     let access;
     const mimeType = disposition === 'attachment' ? OPAQUE_FILE_MIME : file.detectedMimeType!;

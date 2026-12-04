@@ -17,6 +17,17 @@ async function stored(f = processingFixture()) {
 }
 function expire(f: Fixture) { f.now = new Date(+new Date(f.jobs[0]!.leaseUntil) + 1); }
 
+it('fences running publications on soft delete and keeps a positive reservation without closure evidence', async () => {
+  const { f, claim, job } = await stored();
+  f.tx.processingJob.findMany.mockResolvedValueOnce([{ ...f.jobs[0], attempts: f.attempts }]);
+  await f.db.$transaction(tx => f.service.cancelFileJobs(tx as never, owner, fileId, f.now));
+  expect(f.jobs[0]).toMatchObject({ state: 'CANCELLED', fence: claim.fence + 1n, retryable: true, leaseUntil: null });
+  expect(f.attempts[0]).toMatchObject({ phase: 'CLEANUP_BLOCKED', reservedBytes: 200n, reservationReleasedAt: null });
+  expect(f.user).toMatchObject({ usedStorageBytes: 100n, reservedStorageBytes: 200n });
+  await expect(f.service.finalize(claim)).rejects.toEqual(code('PROCESSING_LEASE_LOST'));
+  expect((await f.service.retry(owner, fileId, job.id, 0)).state).toBe('QUEUED');
+});
+
 // Pure service unit tests: no PostgreSQL server, storage, decoder or worker is started.
 describe('ProcessingStateService identity and claims', () => {
   it('creates one queued logical job on repeated and concurrent delivery', async () => {

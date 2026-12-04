@@ -1,5 +1,20 @@
 # Test report
 
+## Fiókkvóta, Kuka és időkorlátos megosztás – 2026-12-04
+
+**Verzió és környezet.** A `feature/file-lifecycle` ág az `a210eee` committól indult. A próba izolált Docker Compose-környezetben, PostgreSQL, MinIO, tusd és Chromium használatával futott, szintetikus fiókokkal és képekkel.
+
+| Próba | Tényleges eredmény |
+|---|---|
+| Lassított, 3 968 190 bájtos feltöltés a fiókoldalon. | **PASS.** A felület 3,78 MiB foglalt tárhelyet mutatott. A szerver 3 968 190 foglalt bájtot adott vissza. Véglegesítéskor ez 0 lett, a használt érték 3 968 190 bájt lett a származtatott kép elkészülte előtt. |
+| Kész kisképes, képadatokkal rendelkező eredeti törlése és visszaállítása. | **PASS.** A 4 807 bájtos eredeti átkerült a galériából a Kukába, majd vissza. A kiskép és a 640 × 400 px képadat újra látható lett. Mindhárom állapotban 5 177 bájt használat, 0 bájt foglalás és 1 073 741 824 bájt teljes kvóta látszott. |
+| Megosztás és letöltés, majd törlés és visszaállítás után a régi link ellenőrzése. | **PASS.** A publikus lekérdezés munkamenetsüti nélkül ment, és `no-store` választ kapott. A MinIO-letöltés sikerült. A régi link törlés után és a visszaállítást követően is 404-et adott. Új linkkel ismét működött a letöltés. |
+| Tulajdonosi határ és hibás lejárat a futó API-n. | **PASS.** Másik fiókból a törlés, visszaállítás, linklétrehozás és fájlletöltés 404-et adott. Az idegen fájl nem látszott a Kukában. A tulajdonostól érkező 30 perces lejáratot az API `SHARE_EXPIRY_INVALID` hibával utasította el. |
+
+Az egységtesztek ellenőrzik a 30 napos határt, a lejárt link elutasítását, a nyers token helyett tárolt SHA-256 lenyomatot, a tranzakciós visszagörgetést és a törléskor érvényét vesztő worker-igénylést. A bizonytalan storage-íráshoz tartozó foglalás a tesztben megmaradt. A lejárati határokat és a futó worker törléssel való versenyét egységtesztben ellenőriztük. A független felhasználói próba a végső elfogadás része.
+
+WSL alatt a teljes típusellenőrzés, tesztkör és build sikerült. A teljes tesztkörben 1 279 backend-, 470 frontend- és 3 konténersegédteszt futott. Az aláírás közben lejáró linkhez utólag hozzáadott regressziós eset sikeresen lefutott a célzott kilences backendcsomagban.
+
 ## Import fájlszám és galériafrissítés – 2026-12-03
 
 A technikai előpróbában két felvett fájl mellett az import gombján „0 fájl” maradt, a kisebb kép pedig csak a teljes feltöltési sor megállása után jelent meg. A javított frontend a szerver által felvett fájlokat számolja, és minden sikeres ACTIVE confirm után jelzi a változást a galériának. A galéria a közel egy időben érkező jelzéseket összevonja.

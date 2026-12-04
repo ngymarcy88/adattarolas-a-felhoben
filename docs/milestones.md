@@ -197,9 +197,9 @@ A 2026. november 28-i próba igazolta a képadat tulajdonosi elhatárolását, a
 
 - [ ] Determinisztikus `createdAt + id` cursor pagination és használható galéria kép-/rövidvideó-kezeléssel a meglévő limitig.
 - [ ] Biztonságos preview/download, inline allowlist és backend ownership; videótranszkódolás nélkül.
-- [ ] `usedStorageBytes`/`reservedStorageBytes` és derived policy szerinti usage kijelzés, retry közben is konzisztensen.
-- [ ] Soft delete, trash és 30 napos restore; eredeti és derived adatokhoz igazított hozzáférés/processing, újraéledő régi share-link nélkül.
-- [ ] Időkorlátos megosztás hash-elt tokennel, lejárat- és állapotellenőrzéssel, biztonságos publikus hibákkal.
+- [x] Használt, foglalt és teljes tárhelykvóta a szerver meglévő számlálóiból. A foglalás és a véglegesítés megjelenését lassított átvitelben ellenőriztük.
+- [x] Puha törlés, Kuka és 30 napos visszaállítás az eredeti és az elkészült származtatott adatok megőrzésével. A korábbi megosztások érvénytelenek maradnak.
+- [x] Időkorlátos megosztás hash-elt tokennel, lejárat- és állapotellenőrzéssel, egységes publikus 404-gyel.
 - [ ] Alap audit és request ID; érthető empty/loading/error/success állapotok és használati útmutató.
 
 **Unit evidence:** lapozás, retention-határ, share-expiry/hash, jogosulatlan hozzáférés, származtatott lifecycle és usage-invariánsok. **Manuális elfogadás:** egy felhasználó végigviszi a teljes folyamatot; más user adataihoz nem fér hozzá. Az automatizált végleges purge továbbra is Later.
