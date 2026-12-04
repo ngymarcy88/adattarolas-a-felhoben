@@ -4,6 +4,7 @@ import RegisterPage from '../pages/RegisterPage.vue';
 import LoginPage from '../pages/LoginPage.vue';
 import AccountPage from '../pages/AccountPage.vue';
 import AuthUnavailablePage from '../pages/AuthUnavailablePage.vue';
+import SharePage from '../pages/SharePage.vue';
 import { authClient, type AuthClient } from '../api/auth';
 import { createSessionGuard, session, type createSessionState } from '../auth/session';
 
@@ -15,6 +16,7 @@ export function createAppRouter(history: RouterHistory, client: AuthClient = aut
       { path: '/register', name: 'register', component: RegisterPage },
       { path: '/login', name: 'login', component: LoginPage },
       { path: '/app', name: 'account', component: AccountPage, meta: { requiresAuth: true } },
+      { path: '/share/:token', name: 'share', component: SharePage },
       { path: '/auth-unavailable', name: 'auth-unavailable', component: AuthUnavailablePage },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],

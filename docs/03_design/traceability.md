@@ -1,5 +1,13 @@
 # Követhetőségi mátrix
 
+## Kvóta, Kuka és időkorlátos megosztás
+
+| Követelmény | Megvalósítás | Ellenőrzés |
+|---|---|---|
+| A fiókoldal a tényleges használt, foglalt és teljes kvótát mutatja | `GET /storage/usage`, `User` számlálói, `StorageUsage` | `file-lifecycle.spec.ts`, böngészős feltöltés |
+| Saját fájl elrejtése és 30 napon belüli visszaállítása | `FileObject` állapot, `ProcessingJob` fence, audit és `TrashPanel` | `file-lifecycle.spec.ts`, `processing-state.spec.ts`, böngészős életcikluspróba |
+| Lejáró link és végleges érvénytelenítés törléskor | `ShareLink` tokenhash, tulajdonosi tranzakció és `SharePage` | `file-lifecycle.spec.ts`, böngészős, hitelesítés nélküli letöltés |
+
 **Részben implementált: auth, első upload és saját ACTIVE képek GET /files backend-listája; preview backend is implementált; metaadatgaléria UI is implementált; képes frontend-előnézet is implementált.**
 
 ## Cél

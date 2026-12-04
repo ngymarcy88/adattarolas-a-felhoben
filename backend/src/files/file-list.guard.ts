@@ -1,5 +1,5 @@
 import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../auth/session.guard';
 import { ApiError } from '../common/errors/api-error';
 
@@ -7,9 +7,10 @@ import { ApiError } from '../common/errors/api-error';
 @Injectable()
 export class FileListGuard implements CanActivate {
   private readonly windows = new Map<string, { count: number; until: number }>();
+  protected key(request: Request) { return (request as AuthenticatedRequest).user.id; }
   canActivate(context: ExecutionContext): boolean {
     const http = context.switchToHttp();
-    const id = http.getRequest<AuthenticatedRequest>().user.id;
+    const id = this.key(http.getRequest<Request>());
     const now = Date.now();
     const deny = (until: number): never => {
       http.getResponse<Response>().setHeader('Retry-After', String(Math.max(1, Math.ceil((until - now) / 1000))));
@@ -27,4 +28,9 @@ export class FileListGuard implements CanActivate {
     if (window.count >= 60) return deny(window.until);
     window.count++; return true;
   }
+}
+
+@Injectable()
+export class PublicShareGuard extends FileListGuard {
+  protected override key(request: Request) { return request.socket.remoteAddress ?? 'unknown'; }
 }

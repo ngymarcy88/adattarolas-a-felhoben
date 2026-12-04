@@ -60,5 +60,6 @@ onBeforeUnmount(() => { downloadRequest?.abort(); cleanup?.(); });
     <ImageMetadataPanel v-if="!isOpaque" :file-id="file.id" :now="now" :disabled="disabled" />
     <button type="button" :disabled="disabled || downloading || downloadRetryAt > now" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="download">{{ downloading ? 'Letöltés előkészítése…' : 'Eredeti fájl letöltése' }}</button>
     <p v-if="downloadError" role="alert" class="mt-2 text-sm text-red-700">{{ downloadError }}</p>
+    <slot />
   </dialog>
 </template>

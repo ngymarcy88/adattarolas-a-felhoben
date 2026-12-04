@@ -403,17 +403,19 @@ A `createdAt` az upload init időpontja, nem confirm-idő; rendezési értéke n
 
 Csak saját `SOFT_DELETED`, még visszaállítható fájlokat ad. A retentionből kifutott elem nem állítható vissza akkor sem, ha a `Later` purge még nem futott le.
 
+A Kuka ugyanazt a lapozási borítékot adja, mint a fájllista. Az elemek státusza `SOFT_DELETED`, és tartalmazzák a `deletedAt` és `purgeAfter` időpontokat. A rendezés `createdAt DESC, id DESC`.
+
 ### `GET /files/{fileId}`
 
 Csak a tulajdonos számára ad biztonságos fájlmetaadatot. Nem ad `storageKey`-t, presigned URL-t vagy másik felhasználó létezését felfedő részletet.
 
 ### `DELETE /files/{fileId}`
 
-`ACTIVE → SOFT_DELETED`, `deletedAt` és 30 nappal későbbi `purgeAfter` beállításával. Ugyanabban az adatbázis-tranzakcióban a fájl minden meglévő `ShareLink` rekordja törlődik, így a korábbi raw token végleg invalid. Tervezett siker: `200 OK`, bodyban a törölt `file`. A művelet nem módosít usage számlálót.
+`ACTIVE → SOFT_DELETED`, `deletedAt` és 30 nappal későbbi `purgeAfter` beállításával. Ugyanabban az adatbázis-tranzakcióban a fájl meglévő `ShareLink` rekordjai törlődnek és a nem terminális feldolgozások publikálási joga megszűnik. Siker: `200 OK`, bodyban a törölt `file`. Egy már Kukában lévő fájl ismételt törlése ugyanazt a határidőt adja vissza. A művelet nem módosít usage számlálót.
 
 ### `POST /files/{fileId}/restore`
 
-A tulajdonos `purgeAfter` előtt állíthatja vissza a fájlt. Tervezett siker: `200 OK`, `SOFT_DELETED → ACTIVE`. Usage számláló nem változik, és korábbi share-link nem jön létre újra; megosztáshoz új link szükséges.
+A tulajdonos `purgeAfter` előtt állíthatja vissza a fájlt. Siker: `200 OK`, `SOFT_DELETED → ACTIVE`. Usage számláló nem változik. A korábbi megosztások érvénytelenek maradnak. Saját, már nem visszaállítható fájlra `409 RESTORE_NOT_ALLOWED`, idegen vagy hiányzó fájlra `404 FILE_NOT_FOUND` jár.
 
 Az automatizált retention purge nem része ennek az API-verziónak; `Later`.
 
@@ -478,6 +480,8 @@ A preview- és download-URL TTL-je 5 perc. A két URL külön kérésből, elté
 
 `availableStorageBytes = max(storageLimitBytes - usedStorageBytes - reservedStorageBytes, 0)`. Soft-deleted, fizikailag létező objektum a used értékben marad. Used csak sikeres confirmkor nő és későbbi igazolt purge után csökken.
 
+A végpont a munkamenethez tartozó felhasználó meglévő PostgreSQL-számlálóit olvassa. A fiókoldal a tárhelyadatokat feltöltés közben és látható oldalon időszakosan frissíti.
+
 ## Megosztás
 
 ### `POST /files/{fileId}/share-links`
@@ -505,6 +509,8 @@ A raw token 32 kriptográfiailag véletlen bájt base64url kódolása, és csak 
 ### `GET /shares/{token}`
 
 Cookie nélkül hívható. A backend a token hashét, lejáratát és az `ACTIVE` fájlállapotot ellenőrzi, majd 5 perces read URL-t ad. Invalid, lejárt és nem aktív fájlhoz tartozó token ugyanazt a publikus `SHARE_LINK_INVALID_OR_EXPIRED` választ adja.
+
+A publikus válasz `{url, expiresAt}`. A read URL letöltésre szolgál, és legfeljebb a link lejártáig érvényes. Aláírás után a kiszolgáló ismét ellenőrzi a linket. A már kiadott objektumtároló-jog a saját lejáratáig használható. A létrehozás és a publikus feloldás válasza `no-store`, a megosztási oldal és a feloldás `no-referrer` beállítást kap.
 
 ## Opcionális MI-metaadat-javaslat
 

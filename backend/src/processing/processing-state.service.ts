@@ -149,6 +149,19 @@ export class ProcessingStateService {
     return attempt;
   }
 
+  /** The caller holds the same User → FileObject locks as the worker for this transaction. */
+  async cancelFileJobs(tx: Tx, ownerId: string, fileObjectId: string, now: Date): Promise<void> {
+    const jobs = await tx.processingJob.findMany({ where: { ownerId, fileObjectId,
+      state: { in: ['QUEUED', 'RUNNING', 'RETRY_WAIT', 'BLOCKED_QUOTA'] } },
+      include: { attempts: { orderBy: { ordinal: 'asc' } } } });
+    for (const job of jobs) {
+      for (const attempt of job.attempts) await this.retire(tx, attempt, now);
+      await tx.processingJob.update({ where: { id: job.id }, data: { state: 'CANCELLED', fence: { increment: 1n },
+        nextAttemptAt: null, finishedAt: now, leaseOwner: null, leaseUntil: null, lastErrorCode: 'SOURCE_NOT_ACTIVE',
+        retryable: job.retryRevision < 2 && job.totalAttemptCount < 9, updatedAt: now } });
+    }
+  }
+
   /** Caller must hold User and FileObject locks in this SAME transaction; never call after commit.
    * Only the fresh PENDING→ACTIVE confirm path uses this hook. ACTIVE replay must not backfill.
    * This creates durable intent only: no decoder, worker, I/O or derived reservation.

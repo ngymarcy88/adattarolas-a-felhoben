@@ -40,6 +40,11 @@ function closePreview() {
   selectedId.value = null;
   void nextTick(() => { if (alive && !selectedId.value) restoreModalFocus(returnTo, refreshButton.value); });
 }
+function hideDeletedFile(id: string) {
+  closePreview();
+  state.items = state.items.filter(file => file.id !== id);
+  void refreshGallery();
+}
 watch(() => state.items.map(file => file.id), ids => {
   processing.retain(state.items.filter(file => file.mimeType !== OPAQUE_FILE_MIME).map(file => file.id));
   thumbnails.retain(inactive.value ? [] : ids); previews.retain(ids); if (selectedId.value && !ids.includes(selectedId.value)) closePreview();
@@ -84,6 +89,8 @@ async function refreshGallery() {
     </template>
     <p v-if="state.loading === 'more'" role="status" aria-live="polite" class="mt-4 text-sm text-slate-600">További fájlok betöltése…</p>
     <button v-if="state.nextCursor && !state.error && !state.resetRequired" type="button" :disabled="blocked" class="mt-5 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50" @click="gallery.loadMore">További fájlok</button>
-    <PreviewDialog v-if="selected" :file="selected" :previews="previews" :invalid-image="selectedInvalidImage" :now="now" :disabled="disabled" @close="closePreview" />
+    <PreviewDialog v-if="selected" :file="selected" :previews="previews" :invalid-image="selectedInvalidImage" :now="now" :disabled="disabled" @close="closePreview">
+      <slot name="file-actions" :file-id="selected.id" :hide-deleted="hideDeletedFile" />
+    </PreviewDialog>
   </section>
 </template>
