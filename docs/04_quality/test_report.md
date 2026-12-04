@@ -1,5 +1,9 @@
 # Test report
 
+## Folytatható import a kéziratban – 2026-12-04
+
+A `595d79c` alkalmazáskód helyi Compose-környezetében Chromiumból újra rögzítettük a tus folytatás felületi állapotait. A 3 968 190 bájtos `resume.png` szüneteltetésekor a 4 807 bájtos `no-capture-date.png` már sikeresen feltöltődött. Oldalfrissítés, az import újranyitása és az eredeti helyi fájl kiválasztása után a tus HEAD 393 216 bájtot igazolt, és a folytató PATCH ugyanerről a pozícióról indult. Mindkét fájl sikeres állapotba került. A képek csak a feltöltési sorokat tartalmazzák, a hálózati megfigyelésből a két bájtpozíciót rögzítettük. [Szüneteltetett import](../assets/screenshots/import-paused-2026-12-04.png) · [Befejezett import](../assets/screenshots/import-resumed-2026-12-04.png)
+
 ## Köteg közbeni worker-újraindítás a kiadásjelölten – 2026-12-04
 
 **Kiadásjelölt és környezet.** A `595d79c` alkalmazáskód a #68-as PR rögzített commitja. A mérést Windows és WSL alatt, Node 22.23.2-vel, Docker Desktop Linux-konténerekben, PostgreSQL 17.9, MinIO és tusd mellett végeztük. A Quickstart szerinti környezet-inicializálás és Compose build új projektnévvel, külön loopback portokkal és üres PostgreSQL-, MinIO- és staging-kötetekkel futott. A `db-migrate` és a `minio-init` 0 kóddal zárult, a backend és a frontend egészséges lett. A tesztelt helyi alkalmazás a `16173` portról érhető el.
