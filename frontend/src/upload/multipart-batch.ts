@@ -20,7 +20,7 @@ export async function hashImage(file:File) {const digest=await crypto.subtle.dig
 export function createMultipartBatch(client:MultipartClient=multipartClient,options:Options={}) {
  const key=options.newId??(()=>crypto.randomUUID() as string),driver=options.driver??transferWithUppy,hash=options.hash??hashImage;
  const state=reactive({rows:[] as MultipartRow[],imports:[] as ImportSession[],importId:'',importsCursor:null as string|null,loading:false,cooldownUntil:0,loadError:'',selectionError:'',authRequired:false,running:0,completionVersion:0});
- const contexts=new Map<string,Context>(),active=new Map<string,AbortController>();let disposed=false,wave=false,importKey=key(),createPromise:Promise<string>|undefined,discovery:AbortController|undefined;
+ const contexts=new Map<string,Context>(),active=new Map<string,AbortController>();let disposed=false,importKey=key(),createPromise:Promise<string>|undefined,discovery:AbortController|undefined;
  let readTail:Promise<unknown>=Promise.resolve(),lastRead=0;
  let capacityTimer: ReturnType<typeof setTimeout> | undefined;
  let capacityRetryAt = 0;
@@ -44,7 +44,11 @@ export function createMultipartBatch(client:MultipartClient=multipartClient,opti
   if(!createPromise)createPromise=client.createImport(importKey,signal).then(i=>{alive(signal);state.importId=i.id;state.imports.unshift(i);return i.id;}).finally(()=>{createPromise=undefined;});
   return createPromise;
  }
- function completed(row:MultipartRow){row.status='success';row.progress=100;row.error='';wave=true;const c=contexts.get(row.id);if(c){c.file=undefined;c.hash=undefined;}}
+ function updateAcceptedCount(importId: string, count: number) {
+   const entry = state.imports.find(item => item.id === importId);
+   if (entry) entry.acceptedFileCount = Math.max(entry.acceptedFileCount, count);
+ }
+ function completed(row:MultipartRow){row.status='success';row.progress=100;row.error='';state.completionVersion++;const c=contexts.get(row.id);if(c){c.file=undefined;c.hash=undefined;}}
  async function finish(row:MultipartRow,signal:AbortSignal){
   row.status='confirming';
   const result=await client.confirm(row.fileId!,signal);alive(signal);
@@ -62,6 +66,7 @@ export function createMultipartBatch(client:MultipartClient=multipartClient,opti
     ctx.hash??=await hash(ctx.file);alive(signal);
     const imported=await ensureImport(signal);alive(signal);row.status='initializing';
     const item=await client.initiate(imported,{clientFileId:row.id,originalName:row.name,mimeType:row.mime,sizeBytes:row.size,contentSha256:ctx.hash},ctx.key,signal);alive(signal);row.fileId=item.fileId;receive(row,item.transfer);
+    updateAcceptedCount(imported, new Set(state.rows.flatMap(entry => entry.fileId ? [entry.fileId] : [])).size);
     if (capacityProbe === row.id) {
       capacityProbe = undefined;
       pump();
@@ -137,8 +142,7 @@ export function createMultipartBatch(client:MultipartClient=multipartClient,opti
     row.status='error';
     row.error=v.message;
     row.retryAt=v.retryAfterMs>0 ? Date.now()+v.retryAfterMs : 0;
-   }).finally(()=>{active.delete(row.id);state.running--;if(capacityProbe===row.id)capacityProbe=undefined;if(disposed)return;
-     if(state.running===0&&wave){state.completionVersion++;wave=false;}pump();});
+   }).finally(()=>{active.delete(row.id);state.running--;if(capacityProbe===row.id)capacityProbe=undefined;if(!disposed)pump();});
   }
   scheduleCapacity();
  }
@@ -167,6 +171,7 @@ export function createMultipartBatch(client:MultipartClient=multipartClient,opti
    if(cursor||items.length>50||new Set(items.map(i=>i.clientFileId)).size!==items.length||new Set(items.map(i=>i.fileId)).size!==items.length)throw new UploadRequestError('UNAVAILABLE');
    contexts.clear();state.rows=[];state.importId=importId;
    for(const item of items){const t=item.transfer;state.rows.push({id:item.clientFileId,name:item.originalName,size:item.sizeBytes,mime:item.mimeType,status:t.state==='SUCCEEDED'?'success':terminal.has(t.state)?'cancelled':'needs-file',progress:Math.floor(t.completedBytes/item.sizeBytes*100),error:'',notice:terminal.has(t.state)?closedMessage(t):'',retryAt:0,transfer:t,fileId:item.fileId});contexts.set(item.clientFileId,{key:key()});}
+   updateAcceptedCount(importId, items.length);
   }catch(e){if(!disposed&&!c.signal.aborted)state.loadError=error(e).message;}finally{if(!disposed){state.loading=false;scheduleCapacity();}}
  }
  function fresh(){if(state.running||state.loading)return;clearTimeout(capacityTimer);contexts.clear();state.rows=[];state.importId='';importKey=key();state.selectionError='';}
