@@ -1,0 +1,1782 @@
+{
+  "date": "2026-12-04",
+  "applicationCommit": "595d79c96731e2579cf68337d8bb86be15a59f19",
+  "environment": {
+    "host": "Windows / WSL / Docker Desktop",
+    "platform": "linux/amd64",
+    "node": "22.23.2",
+    "dockerEngine": "26.1.1",
+    "compose": "2.27.0-desktop.2",
+    "postgres": "17.9",
+    "backendImageId": "sha256:dfb8ac6f629e1285b324580b7fefd26e1caa15e6b38fa78b432c490388782a18",
+    "frontendImageId": "sha256:fba78f33dd85d3b35eb4d2dc00b46e8c8d8b8043cd34dc824fda4cd4f97d5a44"
+  },
+  "settings": {
+    "parallelUploads": 2,
+    "uploadChunkBytes": 16384,
+    "uploadChunkDelayMs": 10,
+    "processingPollMs": {
+      "ten": 1500,
+      "fifty": 3500
+    },
+    "fault": "SIGKILL on the Compose worker during a running image-metadata job",
+    "networkInterrupted": false,
+    "fixture": "small-resume.png",
+    "malformedFinalFileBytes": 48,
+    "earlierTusStagingRowsAtFiftyAccountCreation": 4
+  },
+  "installation": {
+    "newComposeProjectAndVolumes": true,
+    "migrateExitCode": 0,
+    "appliedMigrations": 8,
+    "minioInitExitCode": 0,
+    "health": "ok",
+    "browserSmoke": {
+      "registration": true,
+      "signIn": true,
+      "quotaVisible": true,
+      "uploaded": true,
+      "thumbnailDecoded": true,
+      "dimensions": [
+        640,
+        400
+      ],
+      "capturedAt": null,
+      "originalDownloaded": true,
+      "signOut": true,
+      "protectedRouteRedirect": true,
+      "elapsedMs": 10179
+    },
+    "separatePhysicalHost": false
+  },
+  "runs": [
+    {
+      "revision": "595d79c",
+      "mode": "restart",
+      "scenario": "worker-restart",
+      "fileCount": 10,
+      "originalsMs": 6747,
+      "totalMs": 95521,
+      "restart": {
+        "exitCode": 137,
+        "completedOriginals": 4,
+        "restartMs": 1184,
+        "jobs": [
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "image-metadata",
+              "processing": "RUNNING",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": "2026-12-04T15:46:06.994Z",
+              "publications": 0
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 2,
+              "attempts": 2,
+              "publications": 1
+            }
+          },
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "thumbnail",
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": null,
+              "publications": 1
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "publications": 1
+            }
+          }
+        ]
+      },
+      "sentBytes": 11066709,
+      "resentBytes": 0,
+      "waiting": {
+        "capacity": {
+          "responses": 0,
+          "wallMs": 0
+        },
+        "rateLimited": {
+          "responses": 0,
+          "wallMs": 0
+        }
+      },
+      "db": {
+        "originals": 10,
+        "originalBytes": 11066709,
+        "derivedBytes": 1416726,
+        "usedBytes": 12483435,
+        "reservedBytes": 0,
+        "thumbnails": 9,
+        "metadataResults": 9
+      },
+      "rows": [
+        {
+          "name": "benchmark-01.png",
+          "size": 1229629,
+          "sha256": "4aae7fb54bc1f0e367249daa85e38a7b795acf1e868ffd5bc612659b93e22160",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-02.png",
+          "size": 1229629,
+          "sha256": "7273876c0006fe8eeffee41279ee8ccc687ee5e1d1dc22501cc170c4f8203473",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-03.png",
+          "size": 1229629,
+          "sha256": "e9bfb751303d59f8c24779e9901853c4d82d4ef03e7da0f5b58368ef56d5a038",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-04.png",
+          "size": 1229629,
+          "sha256": "f93a3e038cdef854898aba0df279f21221c3d05107fa072a6703bf4f3ca15686",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-05.png",
+          "size": 1229629,
+          "sha256": "55fa76da89cad774b6874e38b26c8e8da42ac1cb4eb34df145b2cef667385505",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-06.png",
+          "size": 1229629,
+          "sha256": "75f7e78e525d03adee1f53bf24ff1c900ceb21d77ce4b75ed6b12da2c376b666",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-07.png",
+          "size": 1229629,
+          "sha256": "55be14b988d2ea5e485f8c3932519bcc4edd4544d0e4c2d52649bb500672133b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-08.png",
+          "size": 1229629,
+          "sha256": "cb77361c0cd802012e80d08ec1f910aa8f66235c434c6632e230c5f2223d1405",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-09.png",
+          "size": 1229629,
+          "sha256": "eb2112a8bccf2b5fb17f1a678b7801d04e9e9064d737d2d613aa8f6892947211",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-10.png",
+          "size": 48,
+          "sha256": "acf56dcb0845ef91f036761a4fa1d240c8b3837e0d5db72cb1e700d3ea8c1f4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 48,
+          "processing": {
+            "image-metadata": "FAILED",
+            "thumbnail": "FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "revision": "595d79c",
+      "mode": "tus",
+      "scenario": "worker-restart",
+      "fileCount": 10,
+      "originalsMs": 7001,
+      "totalMs": 95755,
+      "restart": {
+        "exitCode": 137,
+        "completedOriginals": 4,
+        "restartMs": 1051,
+        "jobs": [
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "image-metadata",
+              "processing": "RUNNING",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": "2026-12-04T15:38:48.162Z",
+              "publications": 0
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 2,
+              "attempts": 2,
+              "publications": 1
+            }
+          },
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "thumbnail",
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": null,
+              "publications": 1
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "publications": 1
+            }
+          }
+        ]
+      },
+      "sentBytes": 11066709,
+      "resentBytes": 0,
+      "waiting": {
+        "capacity": {
+          "responses": 0,
+          "wallMs": 0
+        },
+        "rateLimited": {
+          "responses": 0,
+          "wallMs": 0
+        }
+      },
+      "db": {
+        "originals": 10,
+        "originalBytes": 11066709,
+        "derivedBytes": 1416726,
+        "usedBytes": 12483435,
+        "reservedBytes": 0,
+        "thumbnails": 9,
+        "metadataResults": 9
+      },
+      "rows": [
+        {
+          "name": "benchmark-01.png",
+          "size": 1229629,
+          "sha256": "4aae7fb54bc1f0e367249daa85e38a7b795acf1e868ffd5bc612659b93e22160",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-02.png",
+          "size": 1229629,
+          "sha256": "7273876c0006fe8eeffee41279ee8ccc687ee5e1d1dc22501cc170c4f8203473",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-03.png",
+          "size": 1229629,
+          "sha256": "e9bfb751303d59f8c24779e9901853c4d82d4ef03e7da0f5b58368ef56d5a038",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-04.png",
+          "size": 1229629,
+          "sha256": "f93a3e038cdef854898aba0df279f21221c3d05107fa072a6703bf4f3ca15686",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-05.png",
+          "size": 1229629,
+          "sha256": "55fa76da89cad774b6874e38b26c8e8da42ac1cb4eb34df145b2cef667385505",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-06.png",
+          "size": 1229629,
+          "sha256": "75f7e78e525d03adee1f53bf24ff1c900ceb21d77ce4b75ed6b12da2c376b666",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-07.png",
+          "size": 1229629,
+          "sha256": "55be14b988d2ea5e485f8c3932519bcc4edd4544d0e4c2d52649bb500672133b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-08.png",
+          "size": 1229629,
+          "sha256": "cb77361c0cd802012e80d08ec1f910aa8f66235c434c6632e230c5f2223d1405",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-09.png",
+          "size": 1229629,
+          "sha256": "eb2112a8bccf2b5fb17f1a678b7801d04e9e9064d737d2d613aa8f6892947211",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-10.png",
+          "size": 48,
+          "sha256": "acf56dcb0845ef91f036761a4fa1d240c8b3837e0d5db72cb1e700d3ea8c1f4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 48,
+          "processing": {
+            "image-metadata": "FAILED",
+            "thumbnail": "FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "revision": "595d79c",
+      "mode": "restart",
+      "scenario": "worker-restart",
+      "fileCount": 50,
+      "originalsMs": 248612,
+      "totalMs": 262648,
+      "restart": {
+        "exitCode": 137,
+        "completedOriginals": 2,
+        "restartMs": 1254,
+        "jobs": [
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "image-metadata",
+              "processing": "RUNNING",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": "2026-12-04T15:47:42.726Z",
+              "publications": 0
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 2,
+              "attempts": 2,
+              "publications": 1
+            }
+          },
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "thumbnail",
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": null,
+              "publications": 1
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "publications": 1
+            }
+          }
+        ]
+      },
+      "sentBytes": 60251909,
+      "resentBytes": 0,
+      "waiting": {
+        "capacity": {
+          "responses": 0,
+          "wallMs": 0
+        },
+        "rateLimited": {
+          "responses": 11,
+          "wallMs": 219141
+        }
+      },
+      "db": {
+        "originals": 50,
+        "originalBytes": 60251909,
+        "derivedBytes": 7713286,
+        "usedBytes": 67965195,
+        "reservedBytes": 0,
+        "thumbnails": 49,
+        "metadataResults": 49
+      },
+      "rows": [
+        {
+          "name": "benchmark-01.png",
+          "size": 1229629,
+          "sha256": "4aae7fb54bc1f0e367249daa85e38a7b795acf1e868ffd5bc612659b93e22160",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-02.png",
+          "size": 1229629,
+          "sha256": "7273876c0006fe8eeffee41279ee8ccc687ee5e1d1dc22501cc170c4f8203473",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-03.png",
+          "size": 1229629,
+          "sha256": "e9bfb751303d59f8c24779e9901853c4d82d4ef03e7da0f5b58368ef56d5a038",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-04.png",
+          "size": 1229629,
+          "sha256": "f93a3e038cdef854898aba0df279f21221c3d05107fa072a6703bf4f3ca15686",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-05.png",
+          "size": 1229629,
+          "sha256": "55fa76da89cad774b6874e38b26c8e8da42ac1cb4eb34df145b2cef667385505",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-06.png",
+          "size": 1229629,
+          "sha256": "75f7e78e525d03adee1f53bf24ff1c900ceb21d77ce4b75ed6b12da2c376b666",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-07.png",
+          "size": 1229629,
+          "sha256": "55be14b988d2ea5e485f8c3932519bcc4edd4544d0e4c2d52649bb500672133b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-08.png",
+          "size": 1229629,
+          "sha256": "cb77361c0cd802012e80d08ec1f910aa8f66235c434c6632e230c5f2223d1405",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-09.png",
+          "size": 1229629,
+          "sha256": "eb2112a8bccf2b5fb17f1a678b7801d04e9e9064d737d2d613aa8f6892947211",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-10.png",
+          "size": 1229630,
+          "sha256": "4ce490f871fdd3769ca30c9554d2b001ba8dcea2dcf8c5b8fb9f65b37267c4c3",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-11.png",
+          "size": 1229630,
+          "sha256": "c431ce7e17b0399c0b3a414d2d5f38324ea811b3d7cf6152101eec485a188d5a",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-12.png",
+          "size": 1229630,
+          "sha256": "cb63b57727f9cc79fa8eac4e6602f8251e67b732b1865f803d4d8d2ec4930ada",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-13.png",
+          "size": 1229630,
+          "sha256": "a41a7001081775cd45bd1d13a6ece9d65f231a77ca3ed728906b2e5b5b0724c7",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-14.png",
+          "size": 1229630,
+          "sha256": "1a68743d33f85fb7ae0e3cf5e3152f9ecc18588b7edd51446cd34a0b9d6ae7eb",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-15.png",
+          "size": 1229630,
+          "sha256": "a4fb6a87fcc273ecb57be52a4e8e11f2c84a7c76161da0ef9ffa58daf4bd775e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-16.png",
+          "size": 1229630,
+          "sha256": "6246c08ca89c42e649d86c4670f4fe234c1974c2b5367f5c621d821bc9759f35",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-17.png",
+          "size": 1229630,
+          "sha256": "d1ef8035efa2a3e2885a36415487776bd481a69b9b2123db44e6492ccbb23cd9",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-18.png",
+          "size": 1229630,
+          "sha256": "64c4fde2f047d7665a9b437e2fe9628d4100163633dc588197546563b8865b59",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-19.png",
+          "size": 1229630,
+          "sha256": "63d90b03e0924f38cc5fd70da7a9ea4971c32c28db8cb025d806483bfe4d04c6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-20.png",
+          "size": 1229630,
+          "sha256": "864373dd8ec9a244de277366b8461f660279e88f0131d5c326b4d83d09e4cbbd",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-21.png",
+          "size": 1229630,
+          "sha256": "869676b92a5b6b7b923135c3672dc9678f960f1dee9d3812396666026c7e4b73",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-22.png",
+          "size": 1229630,
+          "sha256": "8e47a32f267d6e96e56a50621889940e4ccfbd7bdba6a20555cf85d572b43f37",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-23.png",
+          "size": 1229630,
+          "sha256": "d2f2256b6ba3c3b672a81a92bbb068ec746ede3a6aaca2c452a0a9627394fea6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-24.png",
+          "size": 1229630,
+          "sha256": "83aa11d58fd26ee37f2a71fc1d8c7328a87004dab73c023f7b8833734d0ac015",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-25.png",
+          "size": 1229630,
+          "sha256": "c34481de844dc31a381a3c645e2730c0d7a1e06f007fbd00fecdc0f4703daa46",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-26.png",
+          "size": 1229630,
+          "sha256": "6440c03aba9bd9524e1b70133ed61ef7806d87abfebd9183cb9a8a94436592d0",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-27.png",
+          "size": 1229630,
+          "sha256": "8ee3f6d484ebb64278c3a4e57973ae9986fda6083136c3eee59b01772109ac4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-28.png",
+          "size": 1229630,
+          "sha256": "72ccb97956e8e24b237ef5c0d1188573372e94237590f30617d51f03dbba8b3f",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-29.png",
+          "size": 1229630,
+          "sha256": "bcf103a8c10323057fb7b32268cd9f1e7f4160a278a264b040f4b5f4bfab79dc",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-30.png",
+          "size": 1229630,
+          "sha256": "f083d06183513efaa4ab1d72ae2e00b0aebae73dd1d62fe73afb99bf3d56331e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-31.png",
+          "size": 1229630,
+          "sha256": "55f365754210db0631711066f979588a206b009894bff7fc50d092ee08e7ecff",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-32.png",
+          "size": 1229630,
+          "sha256": "118ce6f54e9f86abeacfd40b4a5225645dbd413b0358da19ea12d9261561bdcf",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-33.png",
+          "size": 1229630,
+          "sha256": "707e81a4d0b71fa81ebd75772b1ac1ea31ae5f390b9bc380f352253ceff25f38",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-34.png",
+          "size": 1229630,
+          "sha256": "9cf2d9b1fc1da958f5226013948a9b1645b63987cf9a0686e750860c26222f37",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-35.png",
+          "size": 1229630,
+          "sha256": "2c8dac7f8d83b9555814dd5e1860257791117878997e51cc0f869e45d4aefabf",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-36.png",
+          "size": 1229630,
+          "sha256": "4b2932b43f88f75a0692606bcf03a4c0a53d82de2ba783658b4030ace77186fb",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-37.png",
+          "size": 1229630,
+          "sha256": "eae8215750bad147c837da1f6ac23a7587b37bc4f828a0614fc7c371966e2b32",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-38.png",
+          "size": 1229630,
+          "sha256": "b3de78e18949475f10c8519c21d83bdb801359d8204cd0bc5c5d62de1122549b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-39.png",
+          "size": 1229630,
+          "sha256": "c13895e5fd827727fcd4e17149a7b39f20c1fcb6422d2423f29c625aee5f223c",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-40.png",
+          "size": 1229630,
+          "sha256": "0616a6bc3cc1493008ff13ab7a668b71beada8fa2fc0721d62061fc5857d77b9",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-41.png",
+          "size": 1229630,
+          "sha256": "2f1464b6d5dc0f11fb07dab12c508e32ccadbe523433e541d7a994359b66bff2",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-42.png",
+          "size": 1229630,
+          "sha256": "f823dff287e848d19d83732d2db2da8678c585e4acad0adceba4b8c4f9ac954e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-43.png",
+          "size": 1229630,
+          "sha256": "5da18169ab3cc2ffa6feb04a8babb56397ca2c190a645151ddc689e504a1de1b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-44.png",
+          "size": 1229630,
+          "sha256": "609ff6b83478ce6233cc1b02a70b79facbeda378eaf0c0dd1032d6ba8a926244",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-45.png",
+          "size": 1229630,
+          "sha256": "f59dc5866dd32da0e6d60413c48bed27b0ed2eb87767a68a044c0c0dd907d5fa",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-46.png",
+          "size": 1229630,
+          "sha256": "d6a5abc361951114de4842889e1f28554a0cfbe8f706c902ab6572697b661a02",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-47.png",
+          "size": 1229630,
+          "sha256": "c61aca3674f686111cf7d2aaca32b034a42ade323db5e132f10cc5182ca11916",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-48.png",
+          "size": 1229630,
+          "sha256": "82ab0605a257897cffaf50018eabee07ae145c853fb2a509e92de31fd79649a6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-49.png",
+          "size": 1229630,
+          "sha256": "a30d7e543b3b626ff235b3a4dd27257589ce309d4d2d38c5763cd63ff149763a",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-50.png",
+          "size": 48,
+          "sha256": "acf56dcb0845ef91f036761a4fa1d240c8b3837e0d5db72cb1e700d3ea8c1f4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 48,
+          "processing": {
+            "image-metadata": "FAILED",
+            "thumbnail": "FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "revision": "595d79c",
+      "mode": "tus",
+      "scenario": "worker-restart",
+      "fileCount": 50,
+      "originalsMs": 329255,
+      "totalMs": 332770,
+      "restart": {
+        "exitCode": 137,
+        "completedOriginals": 2,
+        "restartMs": 1246,
+        "jobs": [
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "image-metadata",
+              "processing": "RUNNING",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": "2026-12-04T15:40:23.773Z",
+              "publications": 0
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 2,
+              "attempts": 2,
+              "publications": 1
+            }
+          },
+          {
+            "before": {
+              "name": "benchmark-01.png",
+              "processor": "thumbnail",
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "leaseUntil": null,
+              "publications": 1
+            },
+            "after": {
+              "processing": "SUCCEEDED",
+              "fence": 1,
+              "attempts": 1,
+              "publications": 1
+            }
+          }
+        ]
+      },
+      "sentBytes": 60251909,
+      "resentBytes": 0,
+      "waiting": {
+        "capacity": {
+          "responses": 20,
+          "wallMs": 100014
+        },
+        "rateLimited": {
+          "responses": 9,
+          "wallMs": 196325
+        }
+      },
+      "db": {
+        "originals": 50,
+        "originalBytes": 60251909,
+        "derivedBytes": 7713286,
+        "usedBytes": 67965195,
+        "reservedBytes": 0,
+        "thumbnails": 49,
+        "metadataResults": 49
+      },
+      "rows": [
+        {
+          "name": "benchmark-01.png",
+          "size": 1229629,
+          "sha256": "4aae7fb54bc1f0e367249daa85e38a7b795acf1e868ffd5bc612659b93e22160",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-02.png",
+          "size": 1229629,
+          "sha256": "7273876c0006fe8eeffee41279ee8ccc687ee5e1d1dc22501cc170c4f8203473",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-03.png",
+          "size": 1229629,
+          "sha256": "e9bfb751303d59f8c24779e9901853c4d82d4ef03e7da0f5b58368ef56d5a038",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-04.png",
+          "size": 1229629,
+          "sha256": "f93a3e038cdef854898aba0df279f21221c3d05107fa072a6703bf4f3ca15686",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-05.png",
+          "size": 1229629,
+          "sha256": "55fa76da89cad774b6874e38b26c8e8da42ac1cb4eb34df145b2cef667385505",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-06.png",
+          "size": 1229629,
+          "sha256": "75f7e78e525d03adee1f53bf24ff1c900ceb21d77ce4b75ed6b12da2c376b666",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-07.png",
+          "size": 1229629,
+          "sha256": "55be14b988d2ea5e485f8c3932519bcc4edd4544d0e4c2d52649bb500672133b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-08.png",
+          "size": 1229629,
+          "sha256": "cb77361c0cd802012e80d08ec1f910aa8f66235c434c6632e230c5f2223d1405",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-09.png",
+          "size": 1229629,
+          "sha256": "eb2112a8bccf2b5fb17f1a678b7801d04e9e9064d737d2d613aa8f6892947211",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229629,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-10.png",
+          "size": 1229630,
+          "sha256": "4ce490f871fdd3769ca30c9554d2b001ba8dcea2dcf8c5b8fb9f65b37267c4c3",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-11.png",
+          "size": 1229630,
+          "sha256": "c431ce7e17b0399c0b3a414d2d5f38324ea811b3d7cf6152101eec485a188d5a",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-12.png",
+          "size": 1229630,
+          "sha256": "cb63b57727f9cc79fa8eac4e6602f8251e67b732b1865f803d4d8d2ec4930ada",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-13.png",
+          "size": 1229630,
+          "sha256": "a41a7001081775cd45bd1d13a6ece9d65f231a77ca3ed728906b2e5b5b0724c7",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-14.png",
+          "size": 1229630,
+          "sha256": "1a68743d33f85fb7ae0e3cf5e3152f9ecc18588b7edd51446cd34a0b9d6ae7eb",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-15.png",
+          "size": 1229630,
+          "sha256": "a4fb6a87fcc273ecb57be52a4e8e11f2c84a7c76161da0ef9ffa58daf4bd775e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-16.png",
+          "size": 1229630,
+          "sha256": "6246c08ca89c42e649d86c4670f4fe234c1974c2b5367f5c621d821bc9759f35",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-17.png",
+          "size": 1229630,
+          "sha256": "d1ef8035efa2a3e2885a36415487776bd481a69b9b2123db44e6492ccbb23cd9",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-18.png",
+          "size": 1229630,
+          "sha256": "64c4fde2f047d7665a9b437e2fe9628d4100163633dc588197546563b8865b59",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-19.png",
+          "size": 1229630,
+          "sha256": "63d90b03e0924f38cc5fd70da7a9ea4971c32c28db8cb025d806483bfe4d04c6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-20.png",
+          "size": 1229630,
+          "sha256": "864373dd8ec9a244de277366b8461f660279e88f0131d5c326b4d83d09e4cbbd",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-21.png",
+          "size": 1229630,
+          "sha256": "869676b92a5b6b7b923135c3672dc9678f960f1dee9d3812396666026c7e4b73",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-22.png",
+          "size": 1229630,
+          "sha256": "8e47a32f267d6e96e56a50621889940e4ccfbd7bdba6a20555cf85d572b43f37",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-23.png",
+          "size": 1229630,
+          "sha256": "d2f2256b6ba3c3b672a81a92bbb068ec746ede3a6aaca2c452a0a9627394fea6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-24.png",
+          "size": 1229630,
+          "sha256": "83aa11d58fd26ee37f2a71fc1d8c7328a87004dab73c023f7b8833734d0ac015",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-25.png",
+          "size": 1229630,
+          "sha256": "c34481de844dc31a381a3c645e2730c0d7a1e06f007fbd00fecdc0f4703daa46",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-26.png",
+          "size": 1229630,
+          "sha256": "6440c03aba9bd9524e1b70133ed61ef7806d87abfebd9183cb9a8a94436592d0",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-27.png",
+          "size": 1229630,
+          "sha256": "8ee3f6d484ebb64278c3a4e57973ae9986fda6083136c3eee59b01772109ac4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-28.png",
+          "size": 1229630,
+          "sha256": "72ccb97956e8e24b237ef5c0d1188573372e94237590f30617d51f03dbba8b3f",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-29.png",
+          "size": 1229630,
+          "sha256": "bcf103a8c10323057fb7b32268cd9f1e7f4160a278a264b040f4b5f4bfab79dc",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-30.png",
+          "size": 1229630,
+          "sha256": "f083d06183513efaa4ab1d72ae2e00b0aebae73dd1d62fe73afb99bf3d56331e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-31.png",
+          "size": 1229630,
+          "sha256": "55f365754210db0631711066f979588a206b009894bff7fc50d092ee08e7ecff",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-32.png",
+          "size": 1229630,
+          "sha256": "118ce6f54e9f86abeacfd40b4a5225645dbd413b0358da19ea12d9261561bdcf",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-33.png",
+          "size": 1229630,
+          "sha256": "707e81a4d0b71fa81ebd75772b1ac1ea31ae5f390b9bc380f352253ceff25f38",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-34.png",
+          "size": 1229630,
+          "sha256": "9cf2d9b1fc1da958f5226013948a9b1645b63987cf9a0686e750860c26222f37",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-35.png",
+          "size": 1229630,
+          "sha256": "2c8dac7f8d83b9555814dd5e1860257791117878997e51cc0f869e45d4aefabf",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-36.png",
+          "size": 1229630,
+          "sha256": "4b2932b43f88f75a0692606bcf03a4c0a53d82de2ba783658b4030ace77186fb",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-37.png",
+          "size": 1229630,
+          "sha256": "eae8215750bad147c837da1f6ac23a7587b37bc4f828a0614fc7c371966e2b32",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-38.png",
+          "size": 1229630,
+          "sha256": "b3de78e18949475f10c8519c21d83bdb801359d8204cd0bc5c5d62de1122549b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-39.png",
+          "size": 1229630,
+          "sha256": "c13895e5fd827727fcd4e17149a7b39f20c1fcb6422d2423f29c625aee5f223c",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-40.png",
+          "size": 1229630,
+          "sha256": "0616a6bc3cc1493008ff13ab7a668b71beada8fa2fc0721d62061fc5857d77b9",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-41.png",
+          "size": 1229630,
+          "sha256": "2f1464b6d5dc0f11fb07dab12c508e32ccadbe523433e541d7a994359b66bff2",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-42.png",
+          "size": 1229630,
+          "sha256": "f823dff287e848d19d83732d2db2da8678c585e4acad0adceba4b8c4f9ac954e",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-43.png",
+          "size": 1229630,
+          "sha256": "5da18169ab3cc2ffa6feb04a8babb56397ca2c190a645151ddc689e504a1de1b",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-44.png",
+          "size": 1229630,
+          "sha256": "609ff6b83478ce6233cc1b02a70b79facbeda378eaf0c0dd1032d6ba8a926244",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-45.png",
+          "size": 1229630,
+          "sha256": "f59dc5866dd32da0e6d60413c48bed27b0ed2eb87767a68a044c0c0dd907d5fa",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-46.png",
+          "size": 1229630,
+          "sha256": "d6a5abc361951114de4842889e1f28554a0cfbe8f706c902ab6572697b661a02",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-47.png",
+          "size": 1229630,
+          "sha256": "c61aca3674f686111cf7d2aaca32b034a42ade323db5e132f10cc5182ca11916",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-48.png",
+          "size": 1229630,
+          "sha256": "82ab0605a257897cffaf50018eabee07ae145c853fb2a509e92de31fd79649a6",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-49.png",
+          "size": 1229630,
+          "sha256": "a30d7e543b3b626ff235b3a4dd27257589ce309d4d2d38c5763cd63ff149763a",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 1229630,
+          "processing": {
+            "image-metadata": "SUCCEEDED",
+            "thumbnail": "SUCCEEDED"
+          }
+        },
+        {
+          "name": "benchmark-50.png",
+          "size": 48,
+          "sha256": "acf56dcb0845ef91f036761a4fa1d240c8b3837e0d5db72cb1e700d3ea8c1f4d",
+          "prefixSent": 0,
+          "retained": 0,
+          "sent": 48,
+          "processing": {
+            "image-metadata": "FAILED",
+            "thumbnail": "FAILED"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -208,8 +208,8 @@ A 2026. november 28-i próba igazolta a képadat tulajdonosi elhatárolását, a
 
 **Függőség:** SZD2-3–5. A tervezés és a tesztelés előkészítése már a korábbi szeletek alatt indul. **Tanári cél:** november 20.; a Coospace november 13-i teljesleadási céljával egyeztetendő.
 
-- [ ] Kontrollált újrakezdő/folytatható összehasonlítás kis/nagy képcsomaggal (10/50 kép javaslat), azonos feltételekkel és dokumentált ismétlésekkel.
-- [ ] Normál futás, hálózati megszakítás, worker-restart és sérült kép; helyes fájl-/eredményszám, újraküldött bájt és teljes kötegidő.
+- [x] Kontrollált újrakezdő/folytatható összehasonlítás 10 és 50 képpel, azonos bemenetekkel és dokumentált ismétlésekkel.
+- [x] Normál futás, hálózati megszakítás, worker-újraindítás és sérült kép. A verziónkénti fájl- és eredményszám, az újraküldött bájtok és a teljes kötegidő a [tesztriportban](04_quality/test_report.md) szerepelnek.
 - [ ] DB/storage egyediség, tárhelyhasználat és tiltott mellékhatások tényleges ellenőrzése; eredményeket és korlátokat tartalmazó riport.
 - [ ] Unit tesztek a megvalósított logikára, negatív és concurrency/idempotencia esetekkel; valós tesztriport.
 - [ ] A végső integration/contract/e2e ellenőrzések és CI követelményeinek egyeztetése, majd bevezetése a megfelelő felhatalmazással. Javasolt kapu: reprodukálható build, lint/typecheck és tesztek, DB/storage együttműködés és fő user-flow bizonyítékokkal.
@@ -224,7 +224,7 @@ A 2026. november 28-i próba igazolta a képadat tulajdonosi elhatárolását, a
 
 - [ ] Tényleges, lehetőleg célcsoportot képviselő felhasználói próbák: forgatókönyv, szerep, tapasztalat és javítás; személyes azonosítók nélkül.
 - [ ] Javítások utáni újrateszt, a részleges siker/hiba/folytatás UX ismételt kipróbálása.
-- [ ] Dokumentált tiszta környezetes, másik gépes telepítési próba és szükség szerint javított Quickstart.
+- [ ] Másik gépes telepítési próba. A kiadásjelölt tiszta helyi Compose-telepítése és böngészős próbája sikerült, a Quickstart frissült.
 - [ ] Véleményezett, visszajelzések alapján javított dolgozat PDF-ben.
 - [ ] Azonosítható végleges commit/kiadás; ezzel egyező screenshotok, API/adatmodell, teszt/mérési/UAT-riport és használati útmutató.
 - [ ] Demo script, release notes, self-assessment és ismert korlátok; fontos MI-javaslatok és emberi ellenőrzések naplója.
