@@ -1,8 +1,8 @@
 # Adattárolás a felhőben – CloudVault
 
-**Szakdolgozati kézirat · v3 · 2026. november 28.**
+**Szakdolgozati kézirat · v4 · 2026. december 4.**
 
-**Vizsgált implementáció:** a mérési alap `41fd543`, a két feldolgozót együtt tartalmazó próbaverzió `aa9b448`, a köteg közbeni újraindítás és a december 4-i tiszta telepítés kiadásjelöltje `595d79c`. A korábbi ábráknál és futtatásoknál az adott próba verziója és környezete szerepel.
+A kézirat a `c80b1bf` állapotú `main` ágat mutatja be. A decemberi telepítés, a worker-újraindítás és az új felületi ábrák a `595d79c` futtatott alkalmazáskódhoz tartoznak. A korábbi vizsgálatoknál az adott változat szerepel.
 
 ## 1. Bevezetés és problémafelvetés
 
@@ -19,22 +19,22 @@ A felhasználó regisztráció után saját médiatárat ér el. Kötegenként t
 | Terület | Elvárt működés | Állapot a vizsgált verzióban |
 |---|---|---|
 | Hozzáférés | Regisztráció, belépés, saját média, kijelentkezés | Megvalósított. A kézi hitelesítési próbák eredménye a riportban szerepel. |
-| Képimport és galéria | Részleges siker, folytatás, saját kártyák, nagy előnézet | Az egyrészes S3 és a bájtpontos tus út dokumentált próbákkal futott. |
+| Képimport és galéria | Részleges siker, folytatás, saját kártyák, nagy előnézet | A tus út a szerveren megtartott bájtoktól, az S3 multipart út a kész részek figyelembevételével folytatódik. Mindkét működést böngészős próba igazolta. |
 | Feldolgozás | Kiskép, felbontás és elérhető EXIF-idő, külön retry és helyreállítás | Két verziózott feldolgozó, tényleges worker-újraindítási próba és a nagy előnézetben megjelenő képadatok. |
 | Videókezelés | MP4 és WebM feltöltése, saját galériás lejátszás és az eredeti letöltése | Az `e5a6f47` verzióban H.264/MP4 és VP8/WebM mintával helyi Chrome-próba igazolta. |
-| Tárhely | Egyszeri foglalás és elszámolás, használt és foglalt bájtok kijelzése | A backend könyvelése működik. A vizuális kvótakijelző tervezett. |
-| Életciklus | Letöltés, Kuka és visszaállítás, időkorlátos megosztás | Célállapot. A soft delete és a megosztás adatmodellje rendelkezésre áll. |
+| Tárhely | Egyszeri könyvelés és a használt, foglalt és teljes kvóta kijelzése | A fiókoldal a szerver meglévő számlálóit mutatja. A foglalás megjelenését és véglegesítését lassított feltöltésen ellenőriztük. |
+| Életciklus | Letöltés, Kuka, 30 napos visszaállítás és időkorlátos megosztás | A tulajdonosi műveletek és a vendégletöltés működnek. A törlés után a korábbi megosztások visszaállítás esetén is érvénytelenek maradnak. |
 | Értékelés | Reprodukálható összehasonlítás és felhasználói próba | 10 és 50 képes helyi összehasonlítás, külön üres környezetes telepítés. A külső felhasználói próba nyitott. |
 
 A második feldolgozó követelménye a szélesség és magasság, valamint a rendelkezésre álló EXIF-készítési idő kinyerése. A hiányzó időpont érvényes eredmény. A feldolgozók eredményének elkülönítése biztosítja, hogy az egyik feladat hibája esetén a másik eredménye és az eredeti kép használható maradjon.
 
 ![Használati esetek](assets/thesis/01-use-cases.svg)
 
-**1. ábra. Használati esetek és rendszerhatár.** A folytonos elemek az elérhető felhasználói és háttérműveleteket jelölik. A Kuka és a vendég hozzáférése a célállapot része. A cleanup worker itt a meglévő single-PUT ellenőrzési folyamatot jelenti.
+**1. ábra. Használati esetek és rendszerhatár.** A bejelentkezett tulajdonos kezeli a saját fájljait, kvótáját és a Kukát. A vendég érvényes linken letöltheti a megosztott eredetit. A háttérben külön működés a képfeldolgozás és a függő feltöltések takarítása.
 
 ![Oldalfolyam](assets/thesis/02-pageflow.svg)
 
-**2. ábra. Oldalfolyam és hibakezelés.** A védett oldal munkamenet-ellenőrzésének 401-es válasza a belépéshez vezet. Az átmeneti ellenőrzési hiba külön újrapróbálási oldalra irányít. Az alkalmazáson belüli 429/503 hibákhoz a feltöltőpanel a saját állapotában ad visszajelzést.
+**2. ábra. Oldalfolyam és hibakezelés.** A védett oldal munkamenet-ellenőrzésének 401-es válasza a belépéshez vezet. A fiókoldalon érhető el a tárhelypanel és a Kuka. A megosztást az előnézetből kezdeményezi a tulajdonos, a vendég pedig a link saját letöltőoldalára érkezik. A feltöltőpanel a kéréskorlátról és az átmeneti tárhely telítettségéről külön ad visszajelzést.
 
 ## 3. Rendszerterv és architektúra
 
@@ -42,19 +42,19 @@ A második feldolgozó követelménye a szélesség és magasság, valamint a re
 
 A Vue 3 és TypeScript alapú kliens Vite-tal épül. A NestJS szerver végzi a hitelesítést, a tulajdonosi ellenőrzést és az állapotátmeneteket. A relációs állapotot Prisma közvetítésével PostgreSQL tárolja. A bináris eredeti és a származtatott kép MinIO-ban kap helyet. A thumbnail-worker külön Compose-szerepben fut, ugyanarra a tartós feladatállapotra és a tárolóadapterre támaszkodva.
 
-A vezérlő és a bináris adatút szétválasztása a megoldás egyik döntése. A backend engedélyezi az adott rész feltöltését és ellenőrzi az eredményt, a bájtok közvetlenül a böngésző és a MinIO között haladnak. A teljes fájlt újraküldő single-PUT megoldás megmaradt összehasonlítási alapnak. A közvetlen S3 multipart út a kész részek megőrzésével mérsékli az újraküldést. Az 5 MiB-os alapbeállítás mellett a kisebb kép egyetlen rész, így félbeszakadásakor a részt teljes egészében újra kell küldeni. [Multipart PoC és tervezési döntés](02_architecture/adr/ADR-017-direct-multipart-poc.md)
+A backend vezérli az engedélyezést és az ellenőrzést. S3 multipart esetén a böngésző közvetlenül a MinIO-ba küldi a részeket, és az igazolt kész részek használhatók fel a folytatáskor. Az alapértelmezett 5 MiB-os részhatáron belüli kép egyetlen S3 részből áll. Egy ilyen rész megszakításakor a teljes rész újraindul, ezért szolgált egyszerű újrakezdő alapként az összehasonlításban. Az engedélyezett tus konfigurációban az 5 MiB-nál kisebb támogatott képek a szerver által közvetített átmeneti tárolóba kerülnek. A tus HEAD kérés megadja a tartósan átvett bájtok számát, a PATCH pedig innen folytatja az átvitelt. A backend a teljes bájtsor ellenőrzése után adja át a fájlt a MinIO-nak. [Átviteli döntés](02_architecture/adr/ADR-017-direct-multipart-poc.md)
 
 ![Feltöltési folyamat](assets/thesis/03-upload-flow.svg)
 
-**3. ábra. Kötegelt feltöltés és feldolgozás.** Az eredeti aktiválása egy tranzakcióban rögzíti a kvótaátvezetést és a thumbnail-jobot. A galéria frissítése az eredeti sikeres megerősítését követi. A kiskép ettől függetlenül készül el. A szaggatott metadata-ág a második feldolgozó tervezett helye.
+**3. ábra. Kötegelt feltöltés és feldolgozás.** Az S3 út kész részekkel, a tus út szerver által igazolt bájtpozícióval folytatódik. Az eredeti aktiválása egy tranzakcióban vezeti át a kvótát és hozza létre a két tartós feldolgozási feladatot. A galéria a megerősítést követően frissül. A kiskép és a képadat külön eredményként készül el.
 
 ![Állapotdiagram](assets/thesis/04-states.svg)
 
-**4. ábra. A fájl, a feltöltési művelet és a feldolgozási feladat fő állapotai.** Az ábra a fő útvonalakat mutatja. Időzített retry esetén a worker a `RETRY_WAIT` állapotból közvetlenül átveheti a feladatot. A kvótablokkolás feloldása után a kézi retry sorba állítja a feladatot. A multipart átviteli állapot ettől külön kezeli a függő létrehozást, összeállítást és egyeztetést. A bizonytalan storage-kimenet megőrzi a foglalást. A `SOFT_DELETED` mezőérték a sémában létezik, a szaggatott átmenetek a tervezett Kuka-folyamatot jelölik. [Adatmodell](03_design/data_model.md)
+**4. ábra. A fájl, a feltöltési művelet és a feldolgozási feladat fő állapotai.** A tulajdonos törlése `SOFT_DELETED` állapotba teszi az aktív fájlt. Harminc napon belül a visszaállítás ismét `ACTIVE` állapotot ad. Időzített újrapróbáláskor a worker a `RETRY_WAIT` állapotból közvetlenül átveheti a feladatot. A kvótablokkolás feloldása után a kézi újrapróbálás sorba állítja. A bizonytalan tárolói művelethez tartozó foglalás megmarad. [Adatmodell](03_design/data_model.md)
 
 ![Komponensek és adatkapcsolatok](assets/thesis/05-architecture.svg)
 
-**5. ábra. Az alkalmazás architektúrája.** A vezérlőhívások és a worker állapota PostgreSQL-hez kapcsolódnak. A böngésző aláírt kéréssel ér el egy meghatározott MinIO-műveletet, a szerver és a worker az S3-adapteren keresztül dolgozik.
+**5. ábra. Az alkalmazás architektúrája.** A vezérlőhívások és a két feldolgozó állapota PostgreSQL-hez kapcsolódik. A böngésző aláírt kéréssel ér el meghatározott MinIO-műveleteket. A tus út az API-n keresztül használja a tusd átmeneti tárhelyét. A szerver és a worker az S3-adapteren keresztül éri el a MinIO-t.
 
 ### 3.2. Biztonsági modell
 
@@ -64,7 +64,7 @@ Az aláírt URL az engedélyezett tárolóműveletre szól, és lejáratig haszn
 
 ![Biztonsági határok](assets/thesis/06-security.svg)
 
-**6. ábra. Hitelesítés, jogosultság és tárolóhozzáférés.** A szerver az érvényes munkamenet és a megfelelő tulajdonos ellenőrzése után adhat ki rövid életű tárolójogot. A teljesítéshez és a megszakítás véglegesítéséhez a böngésző az alkalmazás szerverét hívja.
+**6. ábra. Hitelesítés, jogosultság és tárolóhozzáférés a tulajdonosi műveleteknél.** A szerver az érvényes munkamenet és a megfelelő tulajdonos ellenőrzése után adhat ki rövid életű tárolójogot. A vendégletöltés külön lejáró megosztási tokennel működik, amelyet a 4.4. alfejezet ismertet.
 
 ## 4. Implementáció
 
@@ -78,9 +78,9 @@ A jelszóhoz az aszinkron Node.js `scrypt` művelet egyedi saltot használ. A be
 
 A kliens a fájl elejének 16 bájtos vizsgálatával ismeri fel a támogatott képformátumot, majd teljes SHA-256 értéket számol a folytatáskori fájlazonossághoz. A szerver az idempotens inicializáláskor tartós import- és átviteli azonosítót tárol, valamint lefoglalja a fájl méretének megfelelő kvótát. A foglalás újbóli kérésnél ugyanahhoz az importelemhez tartozik.
 
-A panel két fájl munkáját engedi párhuzamosan, és fájlonként sorban tölti a részeket. Az Uppy 6 a Companion-kompatibilis JSON adaptert használja. A könyvtár virtuális átviteli azonosítókkal dolgozik. A szerver a valódi tárolói azonosítókat megtartja az adapter mögött. Az Uppy újranyitáskor a tárolótól visszaigazolt részlistából indul. A szüneteltetés megszakítja a helyi kérést, miközben megőrzi a folytatáshoz szükséges importot. A felhasználó végleges megszakítást külön művelettel kezdeményezhet. [ADR-018](02_architecture/adr/ADR-018-uppy6-companion-bridge.md)
+A panel két fájlt kezel párhuzamosan. Az S3 adatúton az Uppy 6 a Companion-kompatibilis JSON adapter virtuális azonosítóival dolgozik, a részek fájlonként sorban töltődnek. Az újranyitott átvitelt a tárolói részlista vezérli. A tus adatúton a szerver igazolt pozíciója a mérvadó. A szüneteltetés megszakítja a helyi kérést és megőrzi az importot. Oldalfrissítés után a felhasználó újranyithatja az importot, és szükség esetén újra kiválaszthatja az eredeti fájlt. A végleges megszakítás külön művelet. [ADR-018](02_architecture/adr/ADR-018-uppy6-companion-bridge.md)
 
-A szerver az összeállítás előtt friss részlistából építi fel a végleges manifestet. Az összeállított objektum megerősítésekor újra ellenőrzi a méretet, a teljes hash-t és a képtípust. A sikeres tranzakció az eredetit `ACTIVE` állapotba teszi, átvezeti a foglalt bájtokat a használt tárhelybe, és létrehozza a tartós thumbnail-jobot. Az egyediség és az állapotfeltételek védenek az ismételt megerősítésből eredő újabb könyveléstől. Bizonytalan tárolói kimenetnél az egyeztetés az előző művelet eredményét keresi, a foglalást igazolt állapotig megtartva. [API-szerződés](03_design/api.md)
+S3 multipart összeállítás előtt a szerver friss részlistából állítja elő a manifestet. A végleges objektum megerősítésekor ellenőrzi a méretet, a teljes SHA-256 értéket és a tényleges képtípust. A sikeres tranzakció az eredetit `ACTIVE` állapotba teszi, a foglalt bájtokat átvezeti a használatba, és létrehozza a kiskép- és a képadat-feladatot. Az egyediség és az állapotfeltételek védenek az ismételt könyveléstől. Bizonytalan tárolói kimenetnél a foglalás megmarad az előző művelet egyeztetéséig. [API-szerződés](03_design/api.md)
 
 ### 4.3. Galéria és háttérfeldolgozás
 
@@ -104,7 +104,23 @@ A képadat-feldolgozó ugyanazon az interfészen és feldolgozási soron fut, sa
 
 **9. ábra. Képadatok a nagy előnézetben.** A 64 × 40 képpontos szintetikus PNG feltöltése után az eredeti és a feldolgozott képméret is látható. A forrás készítési ideje hiányzik. Az ellenőrzés Chromiumban, frissen telepített helyi Compose-környezetben készült. [Tesztriport](04_quality/test_report.md#két-képfeldolgozó-worker-helyreállítás-és-tiszta-telepítés--2026-11-28).
 
-### 4.4. Fejlesztési módszertan és AI-közreműködés
+### 4.4. Tárhelykvóta és fájléletciklus
+
+A 10. ábra a fiókoldal tárhelypaneljét mutatja. A backend a PostgreSQL-ben vezetett használt, foglalt és teljes kvótát adja vissza. A foglalás láthatóvá válik az átvitel közben, az igazolt véglegesítés pedig egyszer vezeti át a megfelelő bájtokat a használt tárhelybe. Az eredeti és a kész kiskép beleszámít a használatba. A relációs képadatnak nincs külön objektumtárolós foglalása.
+
+![A fiók három szerveroldali kvótaértéke](assets/screenshots/account-quota-2026-12-04.png)
+
+**10. ábra. A használt, foglalt és teljes tárhelykvóta a fiókoldalon.** Helyi Chromium, szintetikus fiók és képek, `595d79c`.
+
+A tulajdonos az előnézetből helyezheti a fájlt a Kukába. A szerver egy tranzakcióban elrejti az eredetit, rögzíti a 30 napos visszaállítási határidőt, érvényteleníti a korábbi megosztásokat, és megszünteti a befejezetlen feldolgozások publikálási jogát. Az eredeti és a már elkészült kiskép helye a használt kvótában marad. A 11. ábrán látható művelettel az eredeti és a kész eredmények ismét elérhetővé válnak. A visszaállítás után a régi megosztások érvénytelenek maradnak.
+
+![Visszaállítható fájl és határidő a Kukában](assets/screenshots/trash-restore-2026-12-04.png)
+
+**11. ábra. A Kuka visszaállítási művelete és határideje.** Ugyanazon helyi próba szintetikus képe, `595d79c`.
+
+Megosztást az aktív fájl tulajdonosa indíthat. A szerver 1 óra és 7 nap közötti lejáratot fogad el. A linkben szereplő token 32 véletlen bájt base64url alakja, amelyből az adatbázis csak a SHA-256 lenyomatot tárolja. A publikus végpont a lenyomatot, a lejáratot és a fájl állapotát ellenőrzi, és érvényes kérésre rövid életű MinIO-letöltési jogosultságot ad. A már kiadott tárolói jogosultság a saját lejáratáig használható. A fiók elkülönítését, a régi link törlés és visszaállítás utáni elutasítását, valamint az új linkkel indított vendégletöltést böngészővel és valós API-val ellenőriztük. [Fájléletciklus-próba](04_quality/test_report.md#fiókkvóta-kuka-és-időkorlátos-megosztás--2026-12-04)
+
+### 4.5. Fejlesztési módszertan és AI-közreműködés
 
 A fejlesztés kis, ellenőrizhető szeletekre tagolódott. Egy szelet az API vagy adatmodell szerződésével indult, majd a megvalósítást célzott tesztek, dokumentáció és review követte. A Codex tervezési alternatívák, kódvázlatok, tesztötletek és a kézirat előkészítésében működött közre. A GitHub Copilot egyes változtatásokhoz kódreview-t adott. A felhasználói és üzleti szabályokat a szerző a témavezetői visszajelzéshez és a projekt követelményeihez igazította.
 
@@ -129,9 +145,23 @@ Az egységtesztek és sablonpróbák célja az állapotátmenetek, a tulajdonosi
 | Elkülönített böngésző–MinIO multipart PoC, 2026. november 1. | A 15 338 309 bájtos képnél az első 5 242 880 bájtos rész megmaradt. A folytatás 10 095 429 bájtot küldött, és a végső SHA-256 egyezett. | Kísérleti adatút. A mérés alkalmazásszintű payloadot számolt. |
 | PoC, 207 964 bájtos kis kép | A félbeszakított egyetlen részt a kliens teljes egészében újraküldte. A végső SHA-256 egyezett. | Igazolja az egyetlen részre eső újraküldés korlátját. |
 | Uppy 6 alkalmazásillesztés, 2026. november 3. | Összesítve 1712 sikeres automatikus eset. Szimulált hálózaton a tényleges Uppy könyvtár csak a hiányzó 17 bájtos részt küldte el. | Unit, sablon és szimulált fetch/XHR. |
-| Multipart alkalmazáspróba a `main` ágon | **Eredmény és képernyőképek beillesztésre várnak.** | A jelenleg futó szerzői kézi próbához fenntartott hely. |
+| Kézi S3 multipart próba, 2026. november 23., `d0a8509` | A 17 részes kép feltöltése két szüneteltetett futásban befejeződött. A hálózati naplóban csak a megszakadt részek PUT-kérése ismétlődött. | A hálózati napló a részek újraküldését igazolja. A próba során az eredeti hash-ét és a végső kvótát külön nem ellenőriztük. |
+| Vegyes köteg, 2026. november 27., `73206cd` | Két kis tus kép, egy háromrészes S3 kép és egy csonka PNG. A folytatás igazolt tus pozíciókról indult, mind a négy MinIO-eredeti hash-e egyezett. | A csonka PNG eredetije eltárolható volt, a kiskép-feldolgozás hibája elkülönült. |
+| Ismételt böngészős tus folytatás, 2026. december 4., `595d79c` | A kisebb kép elkészült, a nagyobb oldalfrissítés és újraválasztás után a HEAD által visszaadott 393 216. bájttól folytatódott. A két kép sikeres állapotba került. | Helyi fejlesztői próba. A 12–13. ábra a felületet, a HEAD és a PATCH fejlécei a folytatás helyét igazolják. |
 
-A helyi galéria-reteszt Chrome-ban, Docker Compose-ban futó PostgreSQL és MinIO mellett készült. A vizsgált A fiókban három eredeti és két kész kiskép öt tárolói objektumnak felelt meg, a használt kvóta 35 645 bájt volt, a foglalt kvóta nulla. A 7–8. ábra ehhez a reteszthez tartozik. A multipart feltöltésről az új alkalmazáspróba dokumentálja majd az első kész rész állapotát, a megszakítást, az oldalfrissítés utáni visszaállítást és az elkészült galériát. A próba mellé rögzíteni kell a commitot, a környezetet, a bemeneti képet és részméretet, az újraküldött részeket, valamint a végső hash-t és a DB/MinIO állapotát. A képernyőképekről ki kell hagyni a munkamenetadatokat és az aláírt URL-eket. [Tesztriport](04_quality/test_report.md) · [PoC mérési artefakt](assets/evidence/multipart-poc-2026-11-01.json)
+A 7–8. ábra október 31-i galériapróbájában három eredeti és két kész kiskép öt tárolói objektumnak felelt meg. A használt kvóta 35 645 bájt, a foglalt kvóta nulla volt. A későbbi S3 alkalmazáspróba 87 492 143 bájtos, 17 részes szintetikus képet használt. Az egyik futásban a 12. rész, a másikban a 6. és a 10. rész ismétlődött. A már 200-as választ kapott részekhez nem indult új PUT. [Kézi S3 próba](04_quality/test_report.md#kézi-multipart-szüneteltetés-és-folytatás--2026-11-23)
+
+A decemberi tus próbában 3 968 190 bájtos `resume.png` és 4 807 bájtos `no-capture-date.png` indult ugyanabban az importban. A böngésző feltöltési korlátozása mellett a kisebb fájl befejeződött, miközben a nagyobb szünetelt. A 12. ábrán ez a részleges siker látható.
+
+![A nagyobb kép szünetel, a kisebb feltöltése sikeres](assets/screenshots/import-paused-2026-12-04.png)
+
+**12. ábra. Részleges siker a szüneteltetett importban.** Helyi Chromium, tus konfiguráció, `595d79c`.
+
+Oldalfrissítés után újranyitottuk ugyanazt az importot, és újraválasztottuk a nagyobb képet. A folytató PATCH `Upload-Offset` értéke megegyezett az előző HEAD válaszban kapott 393 216 bájttal. A 13. ábrán mindkét feltöltés sikeres állapotban látható. A két képernyőkép a felületi állapotot dokumentálja, az átviteli kezdőpontot a hálózati megfigyelés igazolja. [Tesztriport](04_quality/test_report.md#folytatható-import-a-kéziratban--2026-12-04)
+
+![A két fájl a folytatás után sikeresen feltöltve](assets/screenshots/import-resumed-2026-12-04.png)
+
+**13. ábra. Befejezett import az oldalfrissítés utáni folytatást követően.** A 12. ábrán szereplő kétfájlos köteg, `595d79c`.
 
 ### 5.2. Kontrollált összehasonlító mérés
 
@@ -155,9 +185,9 @@ A 2026. december 7-i helyi próba az `e5a6f47` verziót vizsgálta Chrome 158.0.
 
 ## 6. Összefoglalás
 
-A vizsgált változatban a személyes galéria, a tartós thumbnail-feldolgozás és a részenként folytatható képimport közös jogosultsági és tárhelyelszámolási szabályokra épül. A megoldás fő hozzájárulása a tároló által igazolt átviteli állapot összekötése a tartós importtal, az atomi megerősítéssel és a háttérfeladattal. A korábbi böngészős reteszt igazolta a galériát és a kiskép használatát, a multipart PoC pedig elkülönített környezetben mérte a kész rész megőrzését.
+A CloudVault mérnöki hozzájárulása a tároló által igazolt átviteli állapot összekötése a tartós importtal, az egyszeri véglegesítéssel és a két háttérfeladattal. A böngészős próba igazolta a részleges siker és az oldalfrissítés utáni folytatás működését. A kontrollált összehasonlítás mérte a kis képeknél elkerült újraküldést. A 10 és 50 képes worker-próbákban helyreállt a leállításkor futó feldolgozás, és a már elkészült kiskép megmaradt. Az eredetik, a feldolgozás és a fájléletciklus közös jogosultsági és tárhelyelszámolási szabályokat használ.
 
-A jelenlegi korlátok közé tartozik a bizonytalan írások utáni foglalás igazolt lezárásának igénye és a még nyitott életciklus-funkciók. A tiszta helyi telepítési próba és a technikai mérések elkészültek. A végső felhasználói értékeléshez külső résztvevők próbája és visszajelzése szükséges.
+A bizonytalan tárolói írások foglalása igazolt lezárásig megmarad. A Kuka visszaállítási határidejének lejárta után az automatizált fizikai törlés későbbi bővítés. A technikai értékelés helyi környezetből származik. Nyitott a másik gépes telepítési ellenőrzés és a független felhasználói próba.
 
 ## Hivatkozások
 
