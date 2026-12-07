@@ -35,7 +35,7 @@ Felhasználóként szeretnék képet vagy rövid videót feltölteni, hogy azt p
 Elfogadási kritériumok:
 
 - Csak bejelentkezett felhasználó kezdeményezhet feltöltést.
-- Egy fájl maximális mérete 100 MB; a nagyobb fájl érthető hibával elutasításra kerül.
+- Egy fájl abszolút felső mérethatára 100 MiB (104 857 600 bájt). A szerver ennél kisebb határt állíthat be. A határ feletti fájl érthető hibával elutasításra kerül.
 - Csak dokumentált allowlisten szereplő kép- és videótípus fogadható el.
 - Az init művelet ellenőrzi a metaadatokat és a kvótát, majd pending fájlrekordot hoz létre, és a deklarált méretet ideiglenesen lefoglalja a felhasználó `reservedStorageBytes` számlálójában.
 - A backend rövid életű, alapértelmezetten 5 percig használható presigned upload URL-t ad; a frontend nem kap storage credentialt.
@@ -46,6 +46,19 @@ Elfogadási kritériumok:
 - Méret- vagy típuseltérés esetén a fájl nem válik aktívvá; az objektum és a reservation csak dokumentált, biztonságos cleanup eredményével rendezhető.
 - A confirm nélkül maradt, lejárt pending feltöltést a rendszer abandoned uploadként felismeri, retry-képesen takarítja, és sikeres objektum-cleanup után feloldja a reservationt.
 - Pending, hibás vagy félbehagyott feltöltés nem jelenhet meg normál aktív fájlként, és nem növelheti a `usedStorageBytes` értékét.
+
+#### Rövid videók támogatási köre
+
+A videófeltöltés és a tulajdonosi böngészős előnézet célformátumai a meglévő szerverkonfigurációban szereplő MP4 és WebM. A méretkorlát fájlonként érvényes. [Szerverkonfiguráció](../../.env.example)
+
+| Konténerformátum | Dokumentált kiterjesztés | Videó MIME-típusa |
+|---|---|---|
+| MP4 | `.mp4` | `video/mp4` |
+| WebM | `.webm` | `video/webm` |
+
+A lejátszáshoz a szervernek igazolnia kell a fájl tényleges típusát. A fájlnév és a böngészőtől kapott MIME-típus önmagában nem elég. Az MP4 és a WebM konténerformátum, a lejátszhatóság a konténerben lévő kodektől és a böngészőtől is függ. A támogatás igazolásához mindkét formátumhoz dokumentált kodekű mintafájlt kell ténylegesen lejátszani. Ha a böngésző nem tudja lejátszani a videót, az eredeti letölthető marad. [MP4 médiatípus](https://www.iana.org/assignments/media-types/video/mp4) · [WebM konténer és kodekek](https://www.webmproject.org/docs/container/)
+
+A jelenlegi import a videókat általános fájlként tárolja és letöltésre kínálja. A típus szerint felismert videó és a böngészős lejátszás a következő implementációs lépés. [Általános fájlok próbája](../04_quality/test_report.md#általános-fájlok-és-előnézet--2026-11-23)
 
 ### US-03: Saját fájlok böngészése, megtekintése és letöltése
 
