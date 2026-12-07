@@ -28,6 +28,8 @@ A típusellenőrzés, 1 289 backendteszt, 473 frontendteszt és 3 konténersegé
 
 **Korlát.** Egy helyi, automatizált technikai futás készült a fenti böngészővel, kodekekkel és kis tesztfájlokkal. A többféle böngésző, a hosszabb videók és az előnézeti URL tényleges lejárata külön vizsgálatot igényel. A független felhasználói próba nyitott.
 
+A vizsgált videótámogatás és a próba határai a szakdolgozatban, a feltöltés, lejátszás és letöltés lépései a használati útmutatóban szerepelnek. [Kézirat](../thesis_draft.md#54-videós-böngészős-próba) · [Használati útmutató](../../README.md#videó-feltöltése-lejátszása-és-letöltése)
+
 ## Köteg közbeni worker-újraindítás a kiadásjelölten – 2026-12-04
 
 **Kiadásjelölt és környezet.** A `595d79c` alkalmazáskód a #68-as PR rögzített commitja. A mérést Windows és WSL alatt, Node 22.23.2-vel, Docker Desktop Linux-konténerekben, PostgreSQL 17.9, MinIO és tusd mellett végeztük. A Quickstart szerinti környezet-inicializálás és Compose build új projektnévvel, külön loopback portokkal és üres PostgreSQL-, MinIO- és staging-kötetekkel futott. A `db-migrate` és a `minio-init` 0 kóddal zárult, a backend és a frontend egészséges lett. A tesztelt helyi alkalmazás a `16173` portról érhető el.
