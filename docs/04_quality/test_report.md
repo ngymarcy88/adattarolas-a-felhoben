@@ -14,6 +14,20 @@ A lejátszási próba a két megadott kodekhez és a futtatott Chrome-hoz tartoz
 
 A típusellenőrzés, 1 289 backendteszt, 473 frontendteszt és 3 konténersegédteszt sikeres. A frontend első körében a kliensoldali tesztrenderelő a fájltípusmodul régi, részleges változatát adta át. A modul közvetlen használatával a teljes frontendcsomag sikeresen újrafutott.
 
+### Videós és képes böngészős visszaellenőrzés (1.3)
+
+**Környezet.** Az `e5a6f47` alkalmazásverziót 2026. december 7-én, helyi Docker Compose alatt, valódi PostgreSQL-lel, MinIO-val és tus szolgáltatással ellenőriztük. A böngészős próba headless Chrome 158.0.8127.108 alatt futott. A `video-acceptance-8d264ec2` szintetikus fiók a fiókoldalon egy kötegben töltötte fel a hét tesztfájlt. Az előnézeti és letöltési jogosultságot külön böngészőmunkamenetből is ellenőriztük.
+
+| Eset | Bemenet és elvárt eredmény | Tényleges eredmény és bizonyíték |
+|---|---|---|
+| Videó feltöltése, lejátszása és letöltése | `acceptance.mp4` (H.264, 2 760 bájt) és `acceptance.webm` (VP8, 2 138 bájt), mindkettő 128 × 96 képpontos. A tulajdonos lejátszhatja és változatlanul letöltheti az eredetit. | **PASS.** Mindkettő aktív lett igazolt `video/mp4`, illetve `video/webm` típussal és képjob nélkül. A galériából nyitott lejátszó mindkettőnél 0,15 másodpercen túl haladt, az előnézeti hozzáférés 300 másodpercre szólt. A letöltési fájlnevek megmaradtak. A feltöltött és letöltött fájl SHA-256 értéke mindkét esetben egyezett a PostgreSQL-ben igazolt értékkel. |
+| Hibás és eltérő videótípus | `not-a-video.mp4` (szöveg) és `wrong-container.webm` (MP4-tartalom). Mindkettő elutasítandó. | **PASS.** A véglegesítés mindkétszer HTTP 422 `UPLOAD_VALIDATION_FAILED` választ adott. A felület hibát jelzett, egyik fájl sem jelent meg a galériában. Mindkét átviteli rekord `REJECTED` állapotú lett. |
+| Másik fiók és anonim hozzáférés | Mindkét videó előnézeti és letöltési URL-jének lekérése másik bejelentkezett fiókból, majd az előnézet lekérése munkamenet nélkül. | **PASS.** A másik fiók mind a négy kérésre 404-et kapott. Munkamenet nélkül a két előnézeti kérés 401-et adott. Az idegen fiók ugyanazt a munkamenetet használta mindkét formátumhoz, így a korábbi WebM-próbát is sikerült elvégezni. |
+| Képfeltöltés, kiskép és képadatok | `with-capture-date.jpg` (720 × 480, EXIF-dátummal) és `no-capture-date.png` (640 × 400, időpont nélkül). Mindkét eredeti és kiskép megnyitható, a képadatok helyesek. | **PASS.** A képimport alatt három sikeres tus `PATCH` történt. A böngésző mindkét kisképet és eredetit dekódolta. A felület a helyes méreteket, a JPEG-nél a `2024-02-29 12:30:45` kép szerinti helyi időt, a PNG-nél a „Nincs megadva” értéket mutatta. A két feldolgozó mindkét fájlhoz `SUCCEEDED` állapotot rögzített. |
+| Csonka kép hibájának elszigetelése | `truncated.png` (48 bájt, érvényes PNG-aláírással). Mindkét feldolgozó külön jelezze a hibát, a köteg ép fájljai maradjanak használhatók. | **PASS.** A csonka fájl aktív lett. A galéria a sérült kép állapotát, az előnézet a képadatok hibáját mutatta, a két feldolgozó állapota `FAILED` lett. Ugyanabban a kötegben az ép képek és videók megnyithatók maradtak. |
+
+**Korlát.** Egy helyi, automatizált technikai futás készült a fenti böngészővel, kodekekkel és kis tesztfájlokkal. A többféle böngésző, a hosszabb videók és az előnézeti URL tényleges lejárata külön vizsgálatot igényel. A független felhasználói próba nyitott.
+
 ## Köteg közbeni worker-újraindítás a kiadásjelölten – 2026-12-04
 
 **Kiadásjelölt és környezet.** A `595d79c` alkalmazáskód a #68-as PR rögzített commitja. A mérést Windows és WSL alatt, Node 22.23.2-vel, Docker Desktop Linux-konténerekben, PostgreSQL 17.9, MinIO és tusd mellett végeztük. A Quickstart szerinti környezet-inicializálás és Compose build új projektnévvel, külön loopback portokkal és üres PostgreSQL-, MinIO- és staging-kötetekkel futott. A `db-migrate` és a `minio-init` 0 kóddal zárult, a backend és a frontend egészséges lett. A tesztelt helyi alkalmazás a `16173` portról érhető el.
