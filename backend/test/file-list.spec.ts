@@ -67,23 +67,24 @@ function fixture(rows: Row[] = [], allowed = ['image/jpeg', 'image/png', 'image/
   const config = { getOrThrow: () => ({ allowedMimeTypes: allowed }) };
   return { rows, findMany, service: new FileListService(db as unknown as PrismaService, config as unknown as ConfigService) };
 }
-describe('Own active image list', () => {
-  it('filters owner/status/image/confirmed type in the DB, not after pagination', async () => {
+describe('Own active file list', () => {
+  it('filters owner/status/confirmed type in the DB, not after pagination', async () => {
     const { service, findMany } = fixture([row(1), row(2, { ownerId: other }), row(3, { status: 'PENDING_UPLOAD' }), row(4, { status: 'SOFT_DELETED' }),
       row(5, { mimeType: 'video/mp4', detectedMimeType: 'video/mp4' }), row(6, { detectedMimeType: null }), row(7, { detectedMimeType: 'image/png' }),
       row(8, { mimeType: 'image/png', detectedMimeType: 'image/png' })]);
     const result = await service.list(owner, new FileListQuery(1));
     expect(result.items.map(r => r.id)).toEqual([id(8)]); expect(result.hasNextPage).toBe(true);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerId: owner, status: 'ACTIVE',
-      mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/octet-stream'] }, detectedMimeType: { equals: { name: 'mimeType' } } }, take: 2 }));
+      mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'application/octet-stream'] }, detectedMimeType: { equals: { name: 'mimeType' } } }, take: 2 }));
   });
-  it('lists opaque files alongside configured images, excluding raw media types', async () => {
+  it('lists opaque files and configured images and videos while excluding other media types', async () => {
     const generic = row(3, { mimeType: 'application/octet-stream', detectedMimeType: 'application/octet-stream' });
     const raw = row(4, { mimeType: 'text/html', detectedMimeType: 'text/html' });
-    const { service, findMany } = fixture([row(1), row(2, { mimeType: 'image/png', detectedMimeType: 'image/png' }), generic, raw], ['image/png', 'video/mp4']);
+    const video = row(5, { mimeType: 'video/mp4', detectedMimeType: 'video/mp4' });
+    const { service, findMany } = fixture([row(1), row(2, { mimeType: 'image/png', detectedMimeType: 'image/png' }), generic, raw, video], ['image/png', 'video/mp4']);
     const result = await service.list(owner, new FileListQuery(20));
-    expect(new Set(result.items.map(r => r.id))).toEqual(new Set([id(2), id(3)]));
-    expect(findMany.mock.calls[0][0].where.mimeType.in).toEqual(['image/png', 'application/octet-stream']);
+    expect(new Set(result.items.map(r => r.id))).toEqual(new Set([id(2), id(3), id(5)]));
+    expect(findMany.mock.calls[0][0].where.mimeType.in).toEqual(['image/png', 'video/mp4', 'application/octet-stream']);
     expect((await fixture([row(1)], ['video/mp4']).service.list(owner, new FileListQuery(20))).items).toEqual([]);
   });
   it('returns only seven whitelisted fields, numeric bytes and ISO UTC time', async () => {

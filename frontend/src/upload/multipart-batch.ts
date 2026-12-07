@@ -85,7 +85,7 @@ export function createMultipartBatch(client:MultipartClient=multipartClient,opti
     if(result.pending)throw new UploadRequestError('UPLOAD_NOT_READY',Math.max(2000,result.retryAfterMs));await finish(row,signal);return;
   }
   if(!ctx.file){row.status='needs-file';return;}
-  row.status='hashing';if(!ctx.hash){const p=await prepareImportFile(ctx.file);alive(signal);if(p.file.type!==row.mime)throw new UploadRequestError('TRANSFER_SOURCE_MISMATCH');ctx.file=p.file;ctx.hash=await hash(ctx.file);alive(signal);}
+  row.status='hashing';if(!ctx.hash){const p=await prepareImportFile(ctx.file,row.mime);alive(signal);if(p.file.type!==row.mime)throw new UploadRequestError('TRANSFER_SOURCE_MISMATCH');ctx.file=p.file;ctx.hash=await hash(ctx.file);alive(signal);}
   if(t.state==='CREATING'||t.state==='CREATE_UNKNOWN'){
     const item=await client.initiate(state.importId,{clientFileId:row.id,originalName:row.name,mimeType:row.mime,sizeBytes:row.size,contentSha256:ctx.hash},ctx.key,signal);alive(signal);receive(row,item.transfer);t=item.transfer;
   }

@@ -5,12 +5,12 @@ import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMult
   UploadPartCommand, DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { AppConfig } from '../config/app-config';
-import { OPAQUE_FILE_MIME } from '../files/file-content-type';
+import { IMAGE_MIME_TYPES, INLINE_MIME_TYPES, OPAQUE_FILE_MIME } from '../files/file-content-type';
+import { videoSignature } from '../files/video-signature';
 import { mapStorageError, mapStorageWriteError, mapMultipartError, MultipartMutationError, StorageError } from './storage-error';
 import { assertDerivedKey, assertOriginalKey, assertStorageKey } from './storage-key';
 import type { DerivedWriteReceipt, MultipartPartReceipt, MultipartSession, MultipartStorage, ObjectHead, ObjectStorage, UploadAccess } from './storage.interface';
 
-const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const OPERATION_TIMEOUT_MS = 10_000;
 export const MAX_PREFIX_BYTES = 65_536;
 export const MAX_ORIGINAL_BYTES = 32 * 1024 * 1024;
@@ -55,14 +55,14 @@ export class S3StorageAdapter implements ObjectStorage {
     return { signingDate, expiresIn, expiresAt: new Date(signingDate.getTime() + expiresIn * 1000) };
   }
 
-  private assertImage(mimeType: string): void {
-    if (!imageTypes.has(mimeType) || !this.config.allowedMimeTypes.includes(mimeType as AppConfig['allowedMimeTypes'][number])) {
+  private assertAllowedType(mimeType: string, supported: readonly string[]): void {
+    if (!supported.includes(mimeType) || !this.config.allowedMimeTypes.includes(mimeType as AppConfig['allowedMimeTypes'][number])) {
       throw new StorageError('INVALID_ARGUMENT');
     }
   }
 
   async createUploadAccess(input: { key: string; mimeType: string; sizeBytes: number; expiresAt: Date }): Promise<UploadAccess> {
-    assertOriginalKey(input.key); this.assertImage(input.mimeType);
+    assertOriginalKey(input.key); this.assertAllowedType(input.mimeType, IMAGE_MIME_TYPES);
     if (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > this.config.maxUploadBytes) {
       throw new StorageError('INVALID_ARGUMENT');
     }
@@ -306,15 +306,18 @@ export class S3StorageAdapter implements ObjectStorage {
           if (!body || result.$metadata?.httpStatusCode !== 200 || result.ContentLength !== session.sizeBytes || result.ETag !== head.ETag ||
               (head.VersionId !== undefined && result.VersionId !== head.VersionId)) throw new StorageError('INVALID_RESPONSE');
           const hash = createHash('sha256'); const prefix = Buffer.alloc(16); let size = 0;
+          const video = input.videoMime && videoSignature(input.videoMime, session.sizeBytes);
           for await (const chunk of body) {
             assertLive();
             if (!(chunk instanceof Uint8Array) || chunk.byteLength > session.sizeBytes - size) throw new StorageError('INVALID_RESPONSE');
             if (size < 16) prefix.set(chunk.subarray(0, 16 - size), size);
+            video?.push(chunk);
             hash.update(chunk); size += chunk.byteLength;
           }
           assertLive();
           if (size !== session.sizeBytes) throw new StorageError('INVALID_RESPONSE');
-          return { etag: head.ETag, sha256: hash.digest('hex'), prefix: prefix.subarray(0, Math.min(size, 16)) };
+          return { etag: head.ETag, sha256: hash.digest('hex'), prefix: prefix.subarray(0, Math.min(size, 16)),
+            ...(video?.valid() ? { detectedVideoMime: input.videoMime } : {}) };
         } finally { abortSignal.removeEventListener('abort', abortBody); body?.destroy(); }
       }, 60_000);
     } catch (error) { throw mapStorageError(error); }
@@ -350,7 +353,7 @@ export class S3StorageAdapter implements ObjectStorage {
   async initiateMultipart(input: Parameters<MultipartStorage['initiateMultipart']>[0]): Promise<{ uploadId: string }> {
     const session = this.multipartGeometry(input);
     const opaque = input.mimeType === OPAQUE_FILE_MIME;
-    if (!opaque) this.assertImage(input.mimeType);
+    if (!opaque) this.assertAllowedType(input.mimeType, INLINE_MIME_TYPES);
     const transferId = input.transferId;
     if (typeof transferId !== 'string' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.exec(transferId)?.[0] !== transferId) {
       throw new StorageError('INVALID_ARGUMENT');
@@ -493,7 +496,7 @@ export class S3StorageAdapter implements ObjectStorage {
     const kind = assertStorageKey(input.key);
     if (kind === 'derived') {
       if (input.mimeType !== 'image/webp') throw new StorageError('INVALID_ARGUMENT');
-    } else if (input.mimeType !== OPAQUE_FILE_MIME || input.disposition !== 'attachment') this.assertImage(input.mimeType);
+    } else if (input.mimeType !== OPAQUE_FILE_MIME || input.disposition !== 'attachment') this.assertAllowedType(input.mimeType, INLINE_MIME_TYPES);
     const name = input.originalName;
     if (!['inline', 'attachment'].includes(input.disposition) || typeof name !== 'string' || !name.trim() ||
         ['.', '..'].includes(name.trim().normalize('NFC')) || Array.from(name).length > 255 || /[\x00-\x1f\x7f-\x9f/\\\u202a-\u202e\u2066-\u2069]/u.test(name) ||

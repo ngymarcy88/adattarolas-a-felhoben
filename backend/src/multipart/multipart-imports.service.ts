@@ -7,7 +7,7 @@ import { originalStorageKey } from '../storage/storage-key';
 import { MultipartStore, publicImport, publicItem, transferInclude } from './multipart.store';
 import { MultipartService } from './multipart.service';
 import { fingerprint, importFingerprint, MultipartFilePipe, pageCursor, pageInput, uuid, type MultipartFileInput } from './multipart.dto';
-import { OPAQUE_FILE_MIME } from '../files/file-content-type';
+import { IMAGE_MIME_TYPES } from '../files/file-content-type';
 import { TUS_MAX_BYTES, TUS_MAX_TRANSFERS } from './tus-staging.policy';
 
 const itemInclude = { fileObject: true, transfer: { include: transferInclude } } as const;
@@ -78,7 +78,7 @@ export class MultipartImportsService {
       const item = await tx.importFile.create({ data: { importId, ownerId: owner, fileObjectId: file.id, createdAt: now, clientFileId: input.clientFileId, ordinal: imported.nextOrdinal } });
       const count = Math.ceil(input.sizeBytes / policy.multipart.partSizeBytes);
       const tusStaged = Boolean(policy.tusStagingOrigin &&
-        input.mimeType !== OPAQUE_FILE_MIME && input.sizeBytes <= TUS_MAX_BYTES);
+        IMAGE_MIME_TYPES.some(mime => mime === input.mimeType) && input.sizeBytes <= TUS_MAX_BYTES);
       if (tusStaged) {
         // Bound physical staging even for terminal and unknown-create attempts.
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(1627387521) IS NULL`;

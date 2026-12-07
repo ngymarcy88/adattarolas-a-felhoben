@@ -1,5 +1,19 @@
 # Test report
 
+## MP4 és WebM eredeti előnézet – 2026-12-07
+
+**Környezet.** A `feature/video-preview` ág, helyi Docker Compose, MinIO, PostgreSQL és headless Chrome. A böngésző 128 × 96 képpontos, szintetikus H.264/MP4 és VP8/WebM videókat generált, majd a fiókoldalon indította a feltöltést.
+
+| Eset | Tényleges eredmény |
+|---|---|
+| Valós videó feltöltése és előnézete | **PASS.** A 2 679 bájtos MP4 és 2 108 bájtos WebM aktív lett saját igazolt MIME-típusával és nulla képfeldolgozási feladattal. Mindkét előnézetnél haladt a böngészős lejátszás, a GET-jog 300 másodpercre szólt. |
+| Meghamisított videótípus | **PASS.** A videóként deklarált szintetikus szöveg a véglegesítés után sem lett aktív és nem jelent meg a galériában. |
+| Munkamenet nélküli és idegen hozzáférés | **PASS.** Munkamenet nélkül mindkét videó előnézete 401-et adott. Másik bejelentkezett fiókból MP4-re 404-et kaptunk. A WebM külön idegen bejelentkezése kéréskorlátba ütközött. Az egységteszt az előnézeti végpont közös tulajdonosi ellenőrzését fedi. |
+
+A lejátszási próba a két megadott kodekhez és a futtatott Chrome-hoz tartozik. Más kodek és böngésző külön ellenőrzendő. Az általános fájlként tárolt korábbi videók letöltési útvonala megmarad.
+
+A típusellenőrzés, 1 289 backendteszt, 473 frontendteszt és 3 konténersegédteszt sikeres. A frontend első körében a kliensoldali tesztrenderelő a fájltípusmodul régi, részleges változatát adta át. A modul közvetlen használatával a teljes frontendcsomag sikeresen újrafutott.
+
 ## Köteg közbeni worker-újraindítás a kiadásjelölten – 2026-12-04
 
 **Kiadásjelölt és környezet.** A `595d79c` alkalmazáskód a #68-as PR rögzített commitja. A mérést Windows és WSL alatt, Node 22.23.2-vel, Docker Desktop Linux-konténerekben, PostgreSQL 17.9, MinIO és tusd mellett végeztük. A Quickstart szerinti környezet-inicializálás és Compose build új projektnévvel, külön loopback portokkal és üres PostgreSQL-, MinIO- és staging-kötetekkel futott. A `db-migrate` és a `minio-init` 0 kóddal zárult, a backend és a frontend egészséges lett. A tesztelt helyi alkalmazás a `16173` portról érhető el.

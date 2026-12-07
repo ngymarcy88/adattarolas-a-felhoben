@@ -8,7 +8,7 @@ import { OBJECT_STORAGE, type ObjectStorage, type MultipartPartReceipt } from '.
 import { StorageError } from '../storage/storage-error';
 import { ProcessingStateService } from '../processing/processing-state.service';
 import { detectImageMime } from '../files/image-signature';
-import { OPAQUE_FILE_MIME } from '../files/file-content-type';
+import { IMAGE_MIME_TYPES, OPAQUE_FILE_MIME, isVideoMime } from '../files/file-content-type';
 import { publicFile } from '../files/upload-state.service';
 import { MultipartStore, publicTransfer, transferInclude, type Transfer, type TransferContext } from './multipart.store';
 import { source, uuid } from './multipart.dto';
@@ -18,6 +18,11 @@ import { tusAwaitingStorage } from './tus-staging.policy';
 
 const terminal = (t: Transfer) => ['SUCCEEDED', 'REJECTED', 'CANCELLED', 'EXPIRED'].includes(t.state);
 const session = (t: Transfer) => ({ key: t.uploadOperation.fileObject.storageKey, uploadId: t.providerUploadId!, sizeBytes: Number(t.sizeBytes), partSizeBytes: t.partSizeBytes });
+type VerifiedObject = Awaited<ReturnType<ObjectStorage['verifyMultipartObject']>>;
+const verification = (t: Transfer) => {
+  const declared = t.uploadOperation.fileObject.mimeType;
+  return { ...session(t), transferId: t.id, ...(isVideoMime(declared) ? { videoMime: declared } : {}) };
+};
 const manifest = (t: Transfer) => t.manifestParts.map(p => ({ partNumber: p.partNumber, sizeBytes: p.sizeBytes, etag: p.etag }));
 const leaseLive = (t: Transfer, now: Date) => t.leaseUntil !== null && +t.leaseUntil > +now;
 const sameParts = (a: readonly MultipartPartReceipt[], b: readonly MultipartPartReceipt[]) => a.length === b.length && a.every((p, i) => p.partNumber === b[i].partNumber && p.sizeBytes === b[i].sizeBytes && p.etag === b[i].etag);
@@ -268,9 +273,9 @@ export class MultipartService {
       await this.failed(owner, picked, 'COMPLETE_UNKNOWN');
     }
   }
-  private verifiedMime(declared: string, prefix: Uint8Array): string | null {
+  private verifiedMime(declared: string, object: VerifiedObject): string | null {
     if (declared === OPAQUE_FILE_MIME) return OPAQUE_FILE_MIME;
-    const detected = detectImageMime(prefix);
+    const detected = isVideoMime(declared) ? object.detectedVideoMime : detectImageMime(object.prefix);
     const allowed: readonly string[] = this.config.getOrThrow<AppConfig>('app').allowedMimeTypes;
     return detected && detected === declared && allowed.includes(detected) ? detected : null;
   }
@@ -287,8 +292,8 @@ export class MultipartService {
     });
     if (!picked) return;
     try {
-      const verified = await this.storage.verifyMultipartObject({ ...session(picked.t), transferId: id });
-      if (verified.sha256 !== picked.t.contentSha256 || !this.verifiedMime(picked.t.uploadOperation.fileObject.mimeType, verified.prefix)) {
+      const verified = await this.storage.verifyMultipartObject(verification(picked.t));
+      if (verified.sha256 !== picked.t.contentSha256 || !this.verifiedMime(picked.t.uploadOperation.fileObject.mimeType, verified)) {
         await this.store.locked(owner, id, async c => { await this.expire(c); if (this.owns(c, picked)) await this.close(c, 'REJECTED', 'UPLOAD_VALIDATION_FAILED'); });
         return;
       }
@@ -350,9 +355,9 @@ export class MultipartService {
     if (start.file) return { status: 200, body: { file: publicFile({ ...start.file, uploadOperation: null }) } };
     if (!start.claim) return { status: 202, body: { transfer: await this.view(owner, initial.id) } };
     const picked = start.claim;
-    let verified: Awaited<ReturnType<ObjectStorage['verifyMultipartObject']>>;
+    let verified: VerifiedObject;
     try {
-      verified = await this.storage.verifyMultipartObject({ ...session(picked.t), transferId: picked.t.id, etag: picked.t.storedETag! });
+      verified = await this.storage.verifyMultipartObject({ ...verification(picked.t), etag: picked.t.storedETag! });
     } catch (error) {
       if (error instanceof StorageError && error.code === 'CONTENT_MISMATCH') {
         await this.store.locked(owner, picked.t.id, async c => { await this.expire(c); if (this.owns(c, picked)) await this.close(c, 'REJECTED', 'UPLOAD_VALIDATION_FAILED'); });
@@ -365,7 +370,7 @@ export class MultipartService {
       await this.expire(c);
       if (c.transfer.state === 'SUCCEEDED' && c.transfer.uploadOperation.fileObject.status === 'ACTIVE') return { file: c.transfer.uploadOperation.fileObject };
       if (!this.owns(c, picked)) return { error: this.error(c.transfer) ?? 'TRANSFER_STATE_CONFLICT' };
-      const mime = this.verifiedMime(c.transfer.uploadOperation.fileObject.mimeType, verified.prefix);
+      const mime = this.verifiedMime(c.transfer.uploadOperation.fileObject.mimeType, verified);
       if (verified.etag !== c.transfer.storedETag || verified.sha256 !== c.transfer.contentSha256 || !mime) {
         await this.close(c, 'REJECTED', 'UPLOAD_VALIDATION_FAILED'); return { error: 'UPLOAD_VALIDATION_FAILED' as const };
       }
@@ -375,7 +380,7 @@ export class MultipartService {
       await c.tx.multipartTransfer.update({ where: { id: c.transfer.id }, data: { state: 'SUCCEEDED', verifiedAt: c.now, verifiedSha256: verified.sha256,
         leaseOwner: null, leaseUntil: null, recoveryAfter: null, lastErrorCode: null, revision: { increment: 1 } } });
       await c.tx.user.update({ where: { id: owner }, data: { reservedStorageBytes: { decrement: c.transfer.sizeBytes }, usedStorageBytes: { increment: c.transfer.sizeBytes } } });
-      if (mime !== OPAQUE_FILE_MIME) await this.processing.enqueueConfirmedFile(c.tx, active);
+      if (IMAGE_MIME_TYPES.some(image => image === mime)) await this.processing.enqueueConfirmedFile(c.tx, active);
       await c.tx.auditEvent.create({ data: { actorUserId: owner, action: 'UPLOAD_CONFIRMED', resourceType: 'FILE_OBJECT', resourceId: active.id,
         requestId: requestId ?? randomUUID(), metadata: { sizeBytes: String(active.sizeBytes), mimeType: mime } } });
       const [clock] = await c.tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS "now"`;

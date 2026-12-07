@@ -100,7 +100,7 @@ export function multipartFixture(tusStagingOrigin?: string) {
     try{const result=await fn(db);committed=true;if(loseCommit){loseCommit=false;throw Error('lost commit response');}return result;}
     catch(error){if(!committed)for(const n of names)tables[n]=before[n];throw error;}finally{release();}
   };
-  const objects=new Map<string,{etag:string;sha256:string;prefix:Uint8Array}>();
+  const objects=new Map<string,{etag:string;sha256:string;prefix:Uint8Array;detectedVideoMime?:'video/mp4'|'video/webm'}>();
   const uploads=new Map<string,{key:string;parts: any[]}>();let next=0;
   const storage={
     initiateMultipart:jest.fn(async(input:any)=>{const uploadId=`opaque-${++next}`;uploads.set(uploadId,{key:input.key,parts:[]});return{uploadId};}),

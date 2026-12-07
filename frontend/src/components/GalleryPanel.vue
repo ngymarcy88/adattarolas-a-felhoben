@@ -9,7 +9,7 @@ import { createPreviews, createPreviewPool } from '../gallery/previews';
 import { restoreModalFocus, bindPageVisibility } from '../gallery/modal';
 import GalleryCard from './GalleryCard.vue';
 import PreviewDialog from './PreviewDialog.vue';
-import { OPAQUE_FILE_MIME } from '../file-content-type';
+import { OPAQUE_FILE_MIME, isVideoMime } from '../file-content-type';
 
 const props = defineProps<{ ownerId: string; disabled?: boolean; refreshVersion?: number; uploadSelectionDisabled?: boolean }>();
 const emit = defineEmits<{ unauthorized: [ownerId: string]; selectUpload: [] }>();
@@ -46,7 +46,7 @@ function hideDeletedFile(id: string) {
   void refreshGallery();
 }
 watch(() => state.items.map(file => file.id), ids => {
-  processing.retain(state.items.filter(file => file.mimeType !== OPAQUE_FILE_MIME).map(file => file.id));
+  processing.retain(state.items.filter(file => file.mimeType !== OPAQUE_FILE_MIME && !isVideoMime(file.mimeType)).map(file => file.id));
   thumbnails.retain(inactive.value ? [] : ids); previews.retain(ids); if (selectedId.value && !ids.includes(selectedId.value)) closePreview();
 }, { immediate: true, flush: 'sync' });
 const now = ref(Date.now()); let timer: ReturnType<typeof setInterval> | undefined;

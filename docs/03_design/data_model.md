@@ -228,7 +228,7 @@ Az utolsó feltételt az upload init tranzakciójának versengő kéréseknél i
 | `originalName` | validált string | Core MVP | Kizárólag display/download név; az első UI a felismert formátumhoz igazított nevet küldi (például JPEG-tartalmú kep.png → kep.jpg); storage key nem ebből képződik |
 | `storageKey` | string, unique | Core MVP | Backend által generált belső object key |
 | `mimeType` | string | Core MVP | Kliens által deklarált, initkor allowlistelt MIME |
-| `detectedMimeType` | nullable string | Core MVP | Confirmkor magic numberből detektált MIME |
+| `detectedMimeType` | nullable string | Core MVP | Confirmkor a tárolt bájtokból igazolt média MIME-típusa vagy az általános fájl tárolási típusa |
 | `sizeBytes` | BigInt, `> 0`, max. 100 MB | Core MVP | Initkor deklarált, confirmkor `HEAD` alapján igazolandó méret |
 | `checksum` | nullable string | Later | Csak külön end-to-end checksum döntéssel; S3 ETag önmagában nem igazolás |
 | `visibility` | enum, default `PRIVATE` | Core MVP | A bucket és a fájl privát; share link nem változtat tulajdonjogot |

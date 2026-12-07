@@ -32,7 +32,7 @@ function reselect(id:string,event:Event){const input=event.target as HTMLInputEl
 <template>
 <section class="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="upload-title">
  <h2 id="upload-title" class="text-xl font-semibold">Fájlok feltöltése</h2>
- <p id="upload-help" class="mt-3 text-sm text-slate-600">Egyszerre legfeljebb 20 fájl választható, importonként legfeljebb 50, fájlonként 100 MiB. Képelőnézet a támogatott JPEG, PNG, WebP és GIF képekhez készül.</p>
+ <p id="upload-help" class="mt-3 text-sm text-slate-600">Egyszerre legfeljebb 20 fájl választható, importonként legfeljebb 50, fájlonként 100 MiB. A galéria a JPEG, PNG, WebP és GIF képekhez, valamint a támogatott MP4 és WebM videókhoz ad előnézetet.</p>
  <p id="upload-lifetime" class="mt-2 text-xs text-slate-500">Oldalfrissítés után válaszd ki az importot, szükség esetén az eredeti helyi fájlt is. S3-feltöltésnél a félbemaradt rész elölről indul. A korábbi foglalás megmaradhat.</p>
  <div class="mt-4 space-y-2" aria-label="Korábbi importok">
   <button type="button" :disabled="disabled||busy||state.loading||state.authRequired" @click="batch.discover()" class="rounded-lg border px-3 py-2 text-sm">Importok frissítése</button>

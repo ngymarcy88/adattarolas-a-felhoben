@@ -58,7 +58,7 @@ A videófeltöltés és a tulajdonosi böngészős előnézet célformátumai a 
 
 A lejátszáshoz a szervernek igazolnia kell a fájl tényleges típusát. A fájlnév és a böngészőtől kapott MIME-típus önmagában nem elég. Az MP4 és a WebM konténerformátum, a lejátszhatóság a konténerben lévő kodektől és a böngészőtől is függ. A támogatás igazolásához mindkét formátumhoz dokumentált kodekű mintafájlt kell ténylegesen lejátszani. Ha a böngésző nem tudja lejátszani a videót, az eredeti letölthető marad. [MP4 médiatípus](https://www.iana.org/assignments/media-types/video/mp4) · [WebM konténer és kodekek](https://www.webmproject.org/docs/container/)
 
-A jelenlegi import a videókat általános fájlként tárolja és letöltésre kínálja. A típus szerint felismert videó és a böngészős lejátszás a következő implementációs lépés. [Általános fájlok próbája](../04_quality/test_report.md#általános-fájlok-és-előnézet--2026-11-23)
+Az új MP4 és WebM import a szerver által igazolt videótípussal kerül a galériába. A korábban általános fájlként tárolt videók letölthetők. A megtekintéshez a tulajdonos külön, rövid életű URL-t kap. [Videó-előnézet és teszteredmény](../04_quality/test_report.md#mp4-és-webm-eredeti-előnézet--2026-12-07)
 
 ### US-03: Saját fájlok böngészése, megtekintése és letöltése
 

@@ -2,12 +2,11 @@ import { Injectable, PipeTransform } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
 import { ApiError } from '../common/errors/api-error';
-import { OPAQUE_FILE_MIME } from './file-content-type';
+import { IMAGE_MIME_TYPES, INLINE_MIME_TYPES, OPAQUE_FILE_MIME } from './file-content-type';
 
 export class UploadInitDto {
   constructor(readonly originalName: string, readonly mimeType: string, readonly sizeBytes: number) {}
 }
-const images = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 export function uploadKey(value: unknown): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
     throw new ApiError('VALIDATION_ERROR');
@@ -25,7 +24,7 @@ export class UploadInitValidationPipe implements PipeTransform<unknown, UploadIn
     return this.validate(value, true);
   }
 
-  private validate(value: unknown, allowOpaque: boolean): UploadInitDto {
+  private validate(value: unknown, multipart: boolean): UploadInitDto {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
         Object.keys(value).length !== 3 || !['originalName', 'mimeType', 'sizeBytes'].every((key) => Object.hasOwn(value, key))) {
       throw new ApiError('VALIDATION_ERROR');
@@ -39,8 +38,9 @@ export class UploadInitValidationPipe implements PipeTransform<unknown, UploadIn
       throw new ApiError('INVALID_FILE_NAME');
     }
     const config = this.config.getOrThrow<AppConfig>('app');
-    const imageAllowed = images.has(input.mimeType) && config.allowedMimeTypes.includes(input.mimeType as AppConfig['allowedMimeTypes'][number]);
-    if (!imageAllowed && !(allowOpaque && input.mimeType === OPAQUE_FILE_MIME)) {
+    const supported: readonly string[] = multipart ? INLINE_MIME_TYPES : IMAGE_MIME_TYPES;
+    const allowed = supported.includes(input.mimeType) && config.allowedMimeTypes.includes(input.mimeType as AppConfig['allowedMimeTypes'][number]);
+    if (!allowed && !(multipart && input.mimeType === OPAQUE_FILE_MIME)) {
       throw new ApiError('UNSUPPORTED_MEDIA_TYPE');
     }
     if (input.sizeBytes > Math.min(config.maxUploadBytes, 104857600)) throw new ApiError('FILE_TOO_LARGE');

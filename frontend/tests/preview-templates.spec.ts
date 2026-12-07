@@ -16,6 +16,20 @@ function fixture() {
 }
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('Image/card/native modal SSR templates', () => {
+  it('shows a video entry and renders its signed player without image processing UI', async () => {
+    const { previews, processing } = fixture();
+    const clip = { ...file, originalName: 'clip.mp4', mimeType: 'video/mp4', detectedMimeType: 'video/mp4' };
+    const now = Date.now();
+    previews.state.entries[file.id] = { phase: 'ready', url: 'https://storage.invalid/video', expiresAt: now + 10000,
+      version: 1, error: '', retryable: false, retryAt: 0 };
+    const card = await renderToString(createSSRApp(GalleryCard, { file: clip, previews, processing, now }));
+    expect(card).toContain('Videó lejátszása: clip.mp4');
+    expect(card).not.toContain('Kiskép elkészült');
+    const preview = await renderToString(createSSRApp(PreviewDialog, { file: clip, previews, now }));
+    expect(preview).toMatch(/<video[^>]+controls[^>]+crossorigin="anonymous"[^>]+src="https:\/\/storage.invalid\/video"/);
+    expect(preview).not.toContain('Képadatok');
+    expect(preview).toContain('Eredeti fájl letöltése');
+  });
   it('does not fetch in SSR or on card registration and offers a keyboard-native open button', async () => {
     const { get, previews, processing } = fixture(); const html = await renderToString(createSSRApp(GalleryCard, { file, previews, processing, now: Date.now() }));
     expect(get).not.toHaveBeenCalled(); expect(html).toContain('type="button"'); expect(html).toContain('Nagy előnézet:');
