@@ -6,13 +6,17 @@ import { mountModal } from '../gallery/modal';
 import GalleryImage from './GalleryImage.vue';
 import ImageMetadataPanel from './ImageMetadataPanel.vue';
 import { downloadClient, PreviewRequestError } from '../api/preview';
-import { OPAQUE_FILE_MIME } from '../file-content-type';
+import { OPAQUE_FILE_MIME, isVideoMime } from '../file-content-type';
 const props = defineProps<{ file: GalleryFile; previews: Previews; now: number; disabled?: boolean; invalidImage?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement | null>(null); const close = ref<HTMLButtonElement | null>(null); let cleanup: (() => void) | undefined;
 const entry = computed(() => props.previews.state.entries[props.file.id]);
 const wait = computed(() => Math.max(0, Math.ceil((Math.max(entry.value?.retryAt ?? 0, props.previews.state.retryAt) - props.now) / 1000)));
 const isOpaque = computed(() => props.file.mimeType === OPAQUE_FILE_MIME);
+const isVideo = computed(() => isVideoMime(props.file.mimeType));
+function videoFailed(event: Event) {
+  props.previews.videoFailed(props.file.id, Number((event.currentTarget as HTMLVideoElement).dataset.version));
+}
 const downloading = ref(false);
 const downloadError = ref('');
 const downloadRetryAt = ref(0);
@@ -53,11 +57,14 @@ onBeforeUnmount(() => { downloadRequest?.abort(); cleanup?.(); });
     <p id="preview-dialog-help" class="mb-4 text-sm text-slate-500">Az Escape billentyűvel vagy a Bezárás gombbal léphetsz vissza.</p>
     <p v-if="isOpaque">Ehhez a fájltípushoz nincs előnézet.</p>
     <p v-else-if="invalidImage" role="alert">A kép sérült vagy nem jeleníthető meg.</p>
+    <video v-else-if="isVideo && entry?.phase === 'ready' && entry.url" :key="entry.version" :data-version="entry.version"
+      controls playsinline preload="metadata" crossorigin="anonymous" :src="entry.url" :aria-label="file.originalName"
+      class="max-h-[65vh] w-full rounded-xl bg-black" @error="videoFailed" />
     <GalleryImage v-else-if="entry?.phase === 'ready' && entry.url" :key="entry.version" :url="entry.url" :version="entry.version" :name="file.originalName" large @failed="previews.imageFailed(file.id, $event)" />
     <p v-else-if="!entry || entry.phase === 'queued' || entry.phase === 'loading'" role="status">Előnézet betöltése…</p>
     <p v-if="!isOpaque && !invalidImage && entry?.error" role="alert" class="text-sm text-red-700">{{ entry.error }}</p>
-    <button v-if="!isOpaque && !invalidImage && entry?.phase === 'error' && entry.retryable" type="button" :disabled="disabled || wait > 0" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="previews.retry(file.id)">Kép újrapróbálása<span v-if="wait"> ({{ wait }} mp)</span></button>
-    <ImageMetadataPanel v-if="!isOpaque" :file-id="file.id" :now="now" :disabled="disabled" />
+    <button v-if="!isOpaque && !invalidImage && entry?.phase === 'error' && entry.retryable" type="button" :disabled="disabled || wait > 0" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="previews.retry(file.id)">{{ isVideo ? 'Videó újrapróbálása' : 'Kép újrapróbálása' }}<span v-if="wait"> ({{ wait }} mp)</span></button>
+    <ImageMetadataPanel v-if="!isOpaque && !isVideo" :file-id="file.id" :now="now" :disabled="disabled" />
     <button type="button" :disabled="disabled || downloading || downloadRetryAt > now" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50" @click="download">{{ downloading ? 'Letöltés előkészítése…' : 'Eredeti fájl letöltése' }}</button>
     <p v-if="downloadError" role="alert" class="mt-2 text-sm text-red-700">{{ downloadError }}</p>
     <slot />

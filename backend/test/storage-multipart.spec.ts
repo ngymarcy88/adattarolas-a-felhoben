@@ -65,7 +65,7 @@ describe('multipart authority and limits', () => {
     { key: key + '\n' }, { key: '../original.png' }, { key: `derived/${id}/${id}/${id}/${id}.webp` },
     { sizeBytes: 0 }, { sizeBytes: 100 * mib + 1 }, { sizeBytes: NaN }, { sizeBytes: 1.5 },
     { partSizeBytes: 5 * mib - 1 }, { partSizeBytes: 17 * mib }, { partSizeBytes: 5 * mib + 1 },
-    { mimeType: 'image/svg+xml' }, { mimeType: 'video/mp4' }, { transferId: id + '\n' },
+    { mimeType: 'image/svg+xml' }, { mimeType: 'video/quicktime' }, { transferId: id + '\n' },
   ])('rejects invalid create input before any SDK call %#', async patch => {
     const f = fixture();
     await expect(f.adapter.initiateMultipart({ ...initial, ...patch })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });

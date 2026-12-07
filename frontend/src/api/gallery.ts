@@ -1,6 +1,6 @@
 import { parseApiBaseUrl } from './health';
 import { readRetryAfter } from './retry-after';
-import { OPAQUE_FILE_MIME } from '../file-content-type';
+import { OPAQUE_FILE_MIME, VIDEO_MIME_TYPES } from '../file-content-type';
 
 export const GALLERY_PAGE_SIZE = 20;
 export interface GalleryFile {
@@ -22,7 +22,7 @@ export class GalleryRequestError extends Error {
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const validCursor = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 512 && !/[^A-Za-z0-9_-]/.test(value);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const storedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', OPAQUE_FILE_MIME]);
+const storedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', ...VIDEO_MIME_TYPES, OPAQUE_FILE_MIME]);
 function parseFile(value: unknown): GalleryFile {
   if (!record(value) || Object.keys(value).length !== 7 || typeof value.id !== 'string' || value.id.length !== 36 || !uuid.test(value.id) ||
       typeof value.originalName !== 'string' || !value.originalName.trim() || [...value.originalName].length > 255 ||

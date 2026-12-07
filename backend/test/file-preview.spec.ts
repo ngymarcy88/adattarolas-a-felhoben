@@ -82,9 +82,16 @@ describe('Private active image preview', () => {
     await expect(service.create(owner, id)).rejects.toMatchObject({ code: 'FILE_NOT_FOUND' });
     expect(storage.head).not.toHaveBeenCalled(); expect(storage.createReadAccess).not.toHaveBeenCalled();
   });
-  it.each([null, 'video/mp4', 'video/webm', 'image/svg+xml', 'text/html', 'application/xml', 'application/javascript', 'image/unknown'])('rejects detected type %s before storage', async mime => {
+  it.each([null, 'video/webm', 'image/svg+xml', 'text/html', 'application/xml', 'application/javascript', 'image/unknown'])('rejects unsafe or unconfigured type %s before storage', async mime => {
     const file = { ...row(), mimeType: mime ?? 'image/png', detectedMimeType: mime }; const { service, storage } = fixture(file);
     await expect(service.create(owner, id)).rejects.toMatchObject({ code: 'PREVIEW_NOT_ALLOWED' }); expect(storage.head).not.toHaveBeenCalled();
+  });
+  it('issues an inline grant for a verified video only to the owner', async () => {
+    const { service, storage } = fixture({ ...row(), mimeType: 'video/mp4', detectedMimeType: 'video/mp4' });
+    await expect(service.create(other, id)).rejects.toMatchObject({ code: 'FILE_NOT_FOUND' });
+    expect(storage.createReadAccess).not.toHaveBeenCalled();
+    await expect(service.create(owner, id)).resolves.toHaveProperty('url');
+    expect(storage.createReadAccess).toHaveBeenCalledWith(expect.objectContaining({ mimeType: 'video/mp4', disposition: 'inline' }));
   });
   it('rejects declared/detected mismatch and config-disabled types, not just unsupported extensions', async () => {
     const wrong = fixture({ ...row(), mimeType: 'image/jpeg' });

@@ -1,3 +1,5 @@
+import type { VideoMime } from '../files/file-content-type';
+
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');
 
 export interface ObjectHead { sizeBytes: number; contentType: string | null; etag: string }
@@ -20,7 +22,8 @@ export interface MultipartStorage {
   findMultipartUploads(key: string, signal?: AbortSignal): Promise<string[]>;
   /** Full bounded conditional read; metadata binds the server-owned transfer, prefix is untrusted image input. */
   verifyMultipartObject(input: { key: string; transferId: string; sizeBytes: number; partSizeBytes: number;
-    etag?: string; signal?: AbortSignal }): Promise<{ etag: string; sha256: string; prefix: Uint8Array }>;
+    etag?: string; videoMime?: VideoMime; signal?: AbortSignal }):
+    Promise<{ etag: string; sha256: string; prefix: Uint8Array; detectedVideoMime?: VideoMime }>;
   /** Non-idempotent provider create: caller must persist intent before calling; no hidden retry. */
   initiateMultipart(input: { key: string; mimeType: string; sizeBytes: number; partSizeBytes: number;
     transferId: string; signal?: AbortSignal }): Promise<{ uploadId: string }>;

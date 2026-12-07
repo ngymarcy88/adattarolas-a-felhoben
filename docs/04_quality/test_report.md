@@ -1,5 +1,35 @@
 # Test report
 
+## MP4 és WebM eredeti előnézet – 2026-12-07
+
+**Környezet.** A `feature/video-preview` ág, helyi Docker Compose, MinIO, PostgreSQL és headless Chrome. A böngésző 128 × 96 képpontos, szintetikus H.264/MP4 és VP8/WebM videókat generált, majd a fiókoldalon indította a feltöltést.
+
+| Eset | Tényleges eredmény |
+|---|---|
+| Valós videó feltöltése és előnézete | **PASS.** A 2 679 bájtos MP4 és 2 108 bájtos WebM aktív lett saját igazolt MIME-típusával és nulla képfeldolgozási feladattal. Mindkét előnézetnél haladt a böngészős lejátszás, a GET-jog 300 másodpercre szólt. |
+| Meghamisított videótípus | **PASS.** A videóként deklarált szintetikus szöveg a véglegesítés után sem lett aktív és nem jelent meg a galériában. |
+| Munkamenet nélküli és idegen hozzáférés | **PASS.** Munkamenet nélkül mindkét videó előnézete 401-et adott. Másik bejelentkezett fiókból MP4-re 404-et kaptunk. A WebM külön idegen bejelentkezése kéréskorlátba ütközött. Az egységteszt az előnézeti végpont közös tulajdonosi ellenőrzését fedi. |
+
+A lejátszási próba a két megadott kodekhez és a futtatott Chrome-hoz tartozik. Más kodek és böngésző külön ellenőrzendő. Az általános fájlként tárolt korábbi videók letöltési útvonala megmarad.
+
+A típusellenőrzés, 1 289 backendteszt, 473 frontendteszt és 3 konténersegédteszt sikeres. A frontend első körében a kliensoldali tesztrenderelő a fájltípusmodul régi, részleges változatát adta át. A modul közvetlen használatával a teljes frontendcsomag sikeresen újrafutott.
+
+### Videós és képes böngészős visszaellenőrzés (1.3)
+
+**Környezet.** Az `e5a6f47` alkalmazásverziót 2026. december 7-én, helyi Docker Compose alatt, valódi PostgreSQL-lel, MinIO-val és tus szolgáltatással ellenőriztük. A böngészős próba headless Chrome 158.0.8127.108 alatt futott. A `video-acceptance-8d264ec2` szintetikus fiók a fiókoldalon egy kötegben töltötte fel a hét tesztfájlt. Az előnézeti és letöltési jogosultságot külön böngészőmunkamenetből is ellenőriztük.
+
+| Eset | Bemenet és elvárt eredmény | Tényleges eredmény és bizonyíték |
+|---|---|---|
+| Videó feltöltése, lejátszása és letöltése | `acceptance.mp4` (H.264, 2 760 bájt) és `acceptance.webm` (VP8, 2 138 bájt), mindkettő 128 × 96 képpontos. A tulajdonos lejátszhatja és változatlanul letöltheti az eredetit. | **PASS.** Mindkettő aktív lett igazolt `video/mp4`, illetve `video/webm` típussal és képjob nélkül. A galériából nyitott lejátszó mindkettőnél 0,15 másodpercen túl haladt, az előnézeti hozzáférés 300 másodpercre szólt. A letöltési fájlnevek megmaradtak. A feltöltött és letöltött fájl SHA-256 értéke mindkét esetben egyezett a PostgreSQL-ben igazolt értékkel. |
+| Hibás és eltérő videótípus | `not-a-video.mp4` (szöveg) és `wrong-container.webm` (MP4-tartalom). Mindkettő elutasítandó. | **PASS.** A véglegesítés mindkétszer HTTP 422 `UPLOAD_VALIDATION_FAILED` választ adott. A felület hibát jelzett, egyik fájl sem jelent meg a galériában. Mindkét átviteli rekord `REJECTED` állapotú lett. |
+| Másik fiók és anonim hozzáférés | Mindkét videó előnézeti és letöltési URL-jének lekérése másik bejelentkezett fiókból, majd az előnézet lekérése munkamenet nélkül. | **PASS.** A másik fiók mind a négy kérésre 404-et kapott. Munkamenet nélkül a két előnézeti kérés 401-et adott. Az idegen fiók ugyanazt a munkamenetet használta mindkét formátumhoz, így a korábbi WebM-próbát is sikerült elvégezni. |
+| Képfeltöltés, kiskép és képadatok | `with-capture-date.jpg` (720 × 480, EXIF-dátummal) és `no-capture-date.png` (640 × 400, időpont nélkül). Mindkét eredeti és kiskép megnyitható, a képadatok helyesek. | **PASS.** A képimport alatt három sikeres tus `PATCH` történt. A böngésző mindkét kisképet és eredetit dekódolta. A felület a helyes méreteket, a JPEG-nél a `2024-02-29 12:30:45` kép szerinti helyi időt, a PNG-nél a „Nincs megadva” értéket mutatta. A két feldolgozó mindkét fájlhoz `SUCCEEDED` állapotot rögzített. |
+| Csonka kép hibájának elszigetelése | `truncated.png` (48 bájt, érvényes PNG-aláírással). Mindkét feldolgozó külön jelezze a hibát, a köteg ép fájljai maradjanak használhatók. | **PASS.** A csonka fájl aktív lett. A galéria a sérült kép állapotát, az előnézet a képadatok hibáját mutatta, a két feldolgozó állapota `FAILED` lett. Ugyanabban a kötegben az ép képek és videók megnyithatók maradtak. |
+
+**Korlát.** Egy helyi, automatizált technikai futás készült a fenti böngészővel, kodekekkel és kis tesztfájlokkal. A többféle böngésző, a hosszabb videók és az előnézeti URL tényleges lejárata külön vizsgálatot igényel. A független felhasználói próba nyitott.
+
+A vizsgált videótámogatás és a próba határai a szakdolgozatban, a feltöltés, lejátszás és letöltés lépései a használati útmutatóban szerepelnek. [Kézirat](../thesis_draft.md#54-videós-böngészős-próba) · [Használati útmutató](../../README.md#videó-feltöltése-lejátszása-és-letöltése)
+
 ## Folytatható import a kéziratban – 2026-12-04
 
 A `595d79c` alkalmazáskód helyi Compose-környezetében Chromiumból újra rögzítettük a tus folytatás felületi állapotait. A 3 968 190 bájtos `resume.png` szüneteltetésekor a 4 807 bájtos `no-capture-date.png` már sikeresen feltöltődött. Oldalfrissítés, az import újranyitása és az eredeti helyi fájl kiválasztása után a tus HEAD 393 216 bájtot igazolt, és a folytató PATCH ugyanerről a pozícióról indult. Mindkét fájl sikeres állapotba került. A képek csak a feltöltési sorokat tartalmazzák, a hálózati megfigyelésből a két bájtpozíciót rögzítettük. [Szüneteltetett import](../assets/screenshots/import-paused-2026-12-04.png) · [Befejezett import](../assets/screenshots/import-resumed-2026-12-04.png)

@@ -9,6 +9,25 @@ const flush=async()=>{for(let i=0;i<500;i++)await Promise.resolve();};
 function gate<T>(){let resolve!:(v:T)=>void;const promise=new Promise<T>(r=>resolve=r);return{promise,resolve};}
 
 describe('durable import identity, ownership and quota',()=>{
+  it.each(['video/mp4', 'video/webm'] as const)('activates verified %s without scheduling image processing', async mimeType => {
+    const f = multipartFixture();
+    const s = await f.start(f.input({ originalName: 'clip.' + mimeType.split('/')[1], mimeType }));
+    f.ready(s.transferId);
+    await f.service.complete(owner, s.transferId);
+    const [object] = f.objects.values();
+    object.detectedVideoMime = mimeType;
+    await expect(f.service.confirmFile(owner, s.fileId)).resolves.toMatchObject({ status: 200, body: { file: { detectedMimeType: mimeType } } });
+    expect(f.storage.verifyMultipartObject).toHaveBeenCalledWith(expect.objectContaining({ videoMime: mimeType }));
+    expect(f.processing.enqueueConfirmedFile).not.toHaveBeenCalled();
+  });
+  it('rejects a video declaration without matching container evidence and retains the reservation', async () => {
+    const f = multipartFixture();
+    const s = await f.start(f.input({ originalName: 'wrong.mp4', mimeType: 'video/mp4' }));
+    f.ready(s.transferId);
+    await f.service.complete(owner, s.transferId);
+    await expect(f.service.confirmFile(owner, s.fileId)).rejects.toMatchObject({ code: 'UPLOAD_VALIDATION_FAILED' });
+    expect(f.tables.user[0]).toMatchObject({ usedStorageBytes: 100n, reservedStorageBytes: BigInt(image.length) });
+  });
   it('verifies opaque bytes, charges the original once and creates no thumbnail job', async () => {
     const f = multipartFixture();
     const s = await f.start(f.input({ originalName: 'notes.txt', mimeType: 'application/octet-stream' }));

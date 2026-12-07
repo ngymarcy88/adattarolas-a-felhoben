@@ -1,5 +1,5 @@
 import { UploadRequestError } from '../api/uploads';
-import { OPAQUE_FILE_MIME } from '../file-content-type';
+import { OPAQUE_FILE_MIME, isVideoMime } from '../file-content-type';
 
 export const IMAGE_HEADER_BYTES = 16;
 export type ImageMime = 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
@@ -30,13 +30,18 @@ export function imageFileName(originalName: string, mime: ImageMime): string {
   return [...stem].slice(0, 255 - suffix.length).join('') + suffix;
 }
 
-async function prepare(file: File, allowOpaque: boolean): Promise<{ file: File; notice: string }> {
+async function prepare(file: File, allowOpaque: boolean, existingMime?: string): Promise<{ file: File; notice: string }> {
   let bytes: Uint8Array;
   try { bytes = new Uint8Array(await file.slice(0, IMAGE_HEADER_BYTES).arrayBuffer()); }
   catch { throw new UploadRequestError('FILE_READ_FAILED'); }
   const mime = detectImageFormat(bytes);
   if (!mime) {
     if (!allowOpaque) throw new UploadRequestError('UNSUPPORTED_MEDIA_TYPE');
+    const name = file.name.trim().normalize('NFC');
+    const guess = /\.mp4$/i.test(name) ? 'video/mp4' : /\.webm$/i.test(name) ? 'video/webm' : file.type;
+    if (existingMime !== OPAQUE_FILE_MIME && isVideoMime(guess)) {
+      return { file: new File([file], name, { type: guess, lastModified: file.lastModified }), notice: '' };
+    }
     return {
       file: new File([file], file.name.trim().normalize('NFC'), { type: OPAQUE_FILE_MIME, lastModified: file.lastModified }),
       notice: 'Általános fájl. Letölthető, képelőnézet nem készül.',
@@ -51,4 +56,4 @@ async function prepare(file: File, allowOpaque: boolean): Promise<{ file: File; 
 }
 
 export function prepareImage(file: File) { return prepare(file, false); }
-export function prepareImportFile(file: File) { return prepare(file, true); }
+export function prepareImportFile(file: File, existingMime?: string) { return prepare(file, true, existingMime); }

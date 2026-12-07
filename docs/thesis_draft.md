@@ -21,6 +21,7 @@ A felhasználó regisztráció után saját médiatárat ér el. Kötegenként t
 | Hozzáférés | Regisztráció, belépés, saját média, kijelentkezés | Megvalósított. A kézi hitelesítési próbák eredménye a riportban szerepel. |
 | Képimport és galéria | Részleges siker, folytatás, saját kártyák, nagy előnézet | A tus út a szerveren megtartott bájtoktól, az S3 multipart út a kész részek figyelembevételével folytatódik. Mindkét működést böngészős próba igazolta. |
 | Feldolgozás | Kiskép, felbontás és elérhető EXIF-idő, külön retry és helyreállítás | Két verziózott feldolgozó, tényleges worker-újraindítási próba és a nagy előnézetben megjelenő képadatok. |
+| Videókezelés | MP4 és WebM feltöltése, saját galériás lejátszás és az eredeti letöltése | Az `e5a6f47` verzióban H.264/MP4 és VP8/WebM mintával helyi Chrome-próba igazolta. |
 | Tárhely | Egyszeri könyvelés és a használt, foglalt és teljes kvóta kijelzése | A fiókoldal a szerver meglévő számlálóit mutatja. A foglalás megjelenését és véglegesítését lassított feltöltésen ellenőriztük. |
 | Életciklus | Letöltés, Kuka, 30 napos visszaállítás és időkorlátos megosztás | A tulajdonosi műveletek és a vendégletöltés működnek. A törlés után a korábbi megosztások visszaállítás esetén is érvénytelenek maradnak. |
 | Értékelés | Reprodukálható összehasonlítás és felhasználói próba | 10 és 50 képes helyi összehasonlítás, külön üres környezetes telepítés. A külső felhasználói próba nyitott. |
@@ -86,6 +87,8 @@ S3 multipart összeállítás előtt a szerver friss részlistából állítja e
 A galéria a saját aktív képeket kurzorral lapozza. A feltöltőpanel a sikeres `ACTIVE` visszaigazolásokból összevont frissítési eseményt küld. A kártyák a generált WebP kisképet kérik, a nagy előnézet megnyitásakor pedig külön hozzáféréssel töltődik be az eredeti. A feldolgozás várakozása, hibája és a képbetöltési hiba külön jelzést kap. A feldolgozás saját újrapróbálása mellett az eredeti megnyitható marad.
 
 A worker a tartós `ProcessingJob` rekordot időkorlátos foglalással veszi át. Az egyes próbálkozások külön állapotot kapnak. A származtatott objektum publikálásához a worker aktuális foglalása és a tárolt eredmény ellenőrzése szükséges. Újraindítás után a worker a már létrejött objektumot egyeztetheti, így a kész eredmény ismételt feltöltése elkerülhető. A kiskép tárhelye külön kerül elszámolásra.
+
+A galéria az újonnan feltöltött MP4 és WebM videót az eredeti fájlból játssza le. A feltöltés fájlonkénti felső határa 100 MiB, amelyet a szerverkonfiguráció csökkenthet. A szerver véglegesítéskor a konténert és a videósáv jelenlétét a fájl tartalmából ellenőrzi. Az aktív videó tulajdonosa rövid életű előnézeti URL-t kap, az eredetit külön művelettel töltheti le. A böngésző az eredeti kodekkel dolgozik. Az alkalmazás videóhoz nem indít kiskép- vagy képadat-feldolgozást.
 
 A képadat-feldolgozó ugyanazon az interfészen és feldolgozási soron fut, saját verzióval. A pixelméretet és az elérhető EXIF DateTimeOriginal dátumot a sikeres feladat részeként tárolja a PostgreSQL. A készítési idő időzóna nélküli forrásadat. A hiányzó vagy érvénytelen időpont külön megjelenített üres érték. A képadat-eredmény mentése és az audit egy tranzakció, így a leállított feldolgozás ismétlése egyetlen eredményt hoz létre. A képadat nem foglal külön objektumtárhelyet. A felület az aktív eredeti tulajdonosának jeleníti meg.
 
@@ -175,6 +178,10 @@ A decemberi próbán a worker folyamatát akkor állítottuk le, amikor egy már
 A 10 és 50 képes köteget mindkét feltöltési móddal végigfuttattuk. Mind a négy esetben sikeresen elkészült a leállításkor futó képadat-feladat, a már publikált kiskép kísérletszáma megmaradt. Futásonként 9 vagy 49 helyes kiskép és képadat készült, a csonka kép hibája elkülönült. A worker leállítása egyik futásban sem okozott fájlpayload-újraküldést. A teljes kötegidő a 10 képes próbában 95,521–95,755 másodperc, az 50 képes próbában 262,648–332,770 másodperc volt. A nagy kötegnél az API-limit és tus esetén a staging várakozása is beleszámított. [Futásonkénti adatok](assets/evidence/upload-benchmark-worker-restart-2026-12-04.json).
 
 Ugyanezen a kiadásjelölten a tiszta Compose-telepítés után a böngészőből végigment a regisztráció, a képfeltöltés, az előnézet, az eredeti letöltése és a kijelentkezés. A telepítési próba elkülönített kötetekkel, azonos fizikai gépen futott.
+
+### 5.4. Videós böngészős próba
+
+A 2026. december 7-i helyi próba az `e5a6f47` verziót vizsgálta Chrome 158.0.8127.108 alatt. Mindkét 128 × 96 képpontos tesztvideó lejátszása elindult. A letöltött eredetik SHA-256 értéke megegyezett a feltöltéskor igazolt értékkel. A szerver a két hibásan deklarált videót elutasította, a másik bejelentkezett fióknak egyik videóhoz sem adott előnézeti vagy letöltési URL-t. Ugyanabban a kötegben a JPEG és a PNG kisképe és képadatai elkészültek, a csonka kép hibája elkülönült. A próba a két mintakodekre vonatkozik. A több böngészős ellenőrzés, az URL tényleges lejáratának próbája és a független felhasználói értékelés nyitott. [Tesztriport](04_quality/test_report.md#videós-és-képes-böngészős-visszaellenőrzés-13)
 
 ## 6. Összefoglalás
 

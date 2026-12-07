@@ -5,9 +5,8 @@ import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApiError } from '../common/errors/api-error';
 import { OBJECT_STORAGE, type ObjectStorage } from '../storage/storage.interface';
-import { OPAQUE_FILE_MIME } from './file-content-type';
+import { INLINE_MIME_TYPES, OPAQUE_FILE_MIME } from './file-content-type';
 
-const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const select = { storageKey: true, originalName: true, mimeType: true, detectedMimeType: true, sizeBytes: true } satisfies Prisma.FileObjectSelect;
 type PreviewFile = Prisma.FileObjectGetPayload<{ select: typeof select }>;
 
@@ -26,7 +25,7 @@ export class FilePreviewService {
 
   private assertType(file: PreviewFile): void {
     const configured: readonly string[] = this.config.getOrThrow<AppConfig>('app').allowedMimeTypes;
-    if (!file.detectedMimeType || !imageTypes.has(file.detectedMimeType) || file.detectedMimeType !== file.mimeType || !configured.includes(file.detectedMimeType)) {
+    if (!file.detectedMimeType || !INLINE_MIME_TYPES.includes(file.detectedMimeType) || file.detectedMimeType !== file.mimeType || !configured.includes(file.detectedMimeType)) {
       throw new ApiError('PREVIEW_NOT_ALLOWED');
     }
   }

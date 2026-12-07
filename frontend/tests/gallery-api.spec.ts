@@ -30,13 +30,18 @@ describe('Gallery list API boundary', () => {
   });
   it.each([
     { storageKey: 'private' }, { ownerId: 'private' }, { previewUrl: 'private' }, { status: 'PENDING_UPLOAD' },
-    { mimeType: 'video/mp4', detectedMimeType: 'video/mp4' }, { detectedMimeType: null }, { detectedMimeType: 'image/png' },
+    { mimeType: 'video/quicktime', detectedMimeType: 'video/quicktime' }, { detectedMimeType: null }, { detectedMimeType: 'image/png' },
     { id: '../file' }, { id: galleryFile().id + '\n' }, { originalName: '' }, { originalName: 'x'.repeat(256) },
     { sizeBytes: '12' }, { sizeBytes: 0 }, { sizeBytes: -1 }, { sizeBytes: 1.5 }, { sizeBytes: Number.MAX_SAFE_INTEGER + 1 },
     { createdAt: '2026-02-30T10:00:00.000Z' }, { createdAt: 'not a date' }, { createdAt: '0000-01-01T00:00:00.000Z' },
   ])('rejects wrong item type/private fields %#', changes => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(galleryPage([{ ...galleryFile(), ...changes } as never]))));
     return expect(createGalleryClient(base).list(null, signal())).rejects.toMatchObject({ code: 'unavailable' });
+  });
+  it.each(['video/mp4', 'video/webm'])('parses server verified %s for the gallery', async mimeType => {
+    const item = { ...galleryFile(), mimeType, detectedMimeType: mimeType };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(galleryPage([item]))));
+    expect((await createGalleryClient(base).list(null, signal())).items).toEqual([item]);
   });
   it.each([401, 403, 503, 500, 404, 201, 204])('maps HTTP %i to safe feedback, never raw server details', async status => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(status === 204 ? null : 'private provider XML/token', { status })));

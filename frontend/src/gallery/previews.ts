@@ -61,11 +61,12 @@ export function createPreviews(client: PreviewClient, onUnauthorized: () => void
     for (const job of jobs) if (!allowed.has(job.id)) job.controller.abort();
     for (let i = queue.length - 1; i >= 0; i--) if (!allowed.has(queue[i].id)) queue.splice(i, 1);
   }
-  function imageFailed(id: string, version: number) {
+  function mediaFailed(id: string, version: number, error: string) {
     const entry = state.entries[id]; if (disposed || !entry || entry.version !== version || entry.phase !== 'ready') return;
-    Object.assign(entry, { phase: 'error', url: null, expiresAt: 0, retryable: true,
-      error: 'A kép nem tölthető be. Ellenőrizd a kapcsolatot, majd próbáld újra.' });
+    Object.assign(entry, { phase: 'error', url: null, expiresAt: 0, retryable: true, error });
   }
+  const imageFailed = (id: string, version: number) => mediaFailed(id, version, 'A kép nem tölthető be. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+  const videoFailed = (id: string, version: number) => mediaFailed(id, version, 'A videó nem játszható le. Próbáld újra, vagy töltsd le az eredetit.');
   function invalidate(id: string) {
     delete state.entries[id];
     for (const job of jobs) if (job.id === id) job.controller.abort();
@@ -74,7 +75,7 @@ export function createPreviews(client: PreviewClient, onUnauthorized: () => void
   function clearErrors() {
     if (!disposed) for (const id of Object.keys(state.entries)) if (state.entries[id].phase === 'error') delete state.entries[id];
   }
-  return { state, request: (id: string) => schedule(id, false), retry: (id: string) => schedule(id, true), retain, imageFailed, clearErrors, invalidate, dispose: stop };
+  return { state, request: (id: string) => schedule(id, false), retry: (id: string) => schedule(id, true), retain, imageFailed, videoFailed, clearErrors, invalidate, dispose: stop };
 }
 export type Previews = ReturnType<typeof createPreviews>;
 

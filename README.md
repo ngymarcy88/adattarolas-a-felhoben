@@ -51,7 +51,7 @@ Az indítás után ellenőrizd a `docker compose ps -a` eredményét az indítá
 
 A backend a konténerben `0.0.0.0:3000` címen figyel; a host felől minden publikált port csak `127.0.0.1` címen érhető el. A DB URL kódolt hitelesítő adatai és adatbázisneve megmaradnak, csak a belső cím lesz `postgres:5432`. A backend belső storage-címe `http://minio:9000`. A böngészős API-cím továbbra is a host címe, nem a Docker-service neve. A frontendbe kizárólag a publikus `VITE_API_BASE_URL` kerül buildkor; credential és `.env` nem kerül a képek build contextjébe.
 
-Nyisd meg a [frontend kezdőoldalát](http://127.0.0.1:5173). A „Regisztráció” link a `/register` űrlapra vezet: név, e-mail, legalább 15 karakteres, nagybetűt, számjegyet és speciális karaktert tartalmazó jelszó és megerősítés. A mező alatti lista gépelés közben jelzi a teljesült és hiányzó feltételeket; a jelszómezők Mutatás/Elrejtés gombbal rendelkeznek. A backend is ellenőrzi az új regisztráció szabályait; a meglévő fiókok belépése változatlan. Siker után a visszajelzésből lépj a `/login` oldalra; nincs automatikus beléptetés. A „Saját fiók” (`/app`) munkamenet nélkül szintén a loginra vezet. Kipróbáláshoz használj szintetikus adatokat. Belépés után fiókadatok, kijelentkezés és a „Képek feltöltése” panel, saját fájlgaléria és tárhelyhasználat jelenik meg. A [health endpoint](http://127.0.0.1:3000/api/v1/health) válasza `{"status":"ok"}`. Azonos hostot használj a frontend és backend URL-ben; `localhost` és `127.0.0.1` keverése CORS/cookie eltérést okoz. Egyedi port esetén az `.env` URL-jeit, portját és a Compose/Vite portbeállítását együtt módosítsd.
+Nyisd meg a [frontend kezdőoldalát](http://127.0.0.1:5173). A „Regisztráció” link a `/register` űrlapra vezet: név, e-mail, legalább 15 karakteres, nagybetűt, számjegyet és speciális karaktert tartalmazó jelszó és megerősítés. A mező alatti lista gépelés közben jelzi a teljesült és hiányzó feltételeket; a jelszómezők Mutatás/Elrejtés gombbal rendelkeznek. A backend is ellenőrzi az új regisztráció szabályait; a meglévő fiókok belépése változatlan. Siker után a visszajelzésből lépj a `/login` oldalra; nincs automatikus beléptetés. A „Saját fiók” (`/app`) munkamenet nélkül szintén a loginra vezet. Kipróbáláshoz használj szintetikus adatokat. Belépés után fiókadatok, kijelentkezés és a „Fájlok feltöltése” panel, saját fájlgaléria és tárhelyhasználat jelenik meg. A [health endpoint](http://127.0.0.1:3000/api/v1/health) válasza `{"status":"ok"}`. Azonos hostot használj a frontend és backend URL-ben; `localhost` és `127.0.0.1` keverése CORS/cookie eltérést okoz. Egyedi port esetén az `.env` URL-jeit, portját és a Compose/Vite portbeállítását együtt módosítsd.
 
 A MinIO konzol a [9001-es porton](http://127.0.0.1:9001) érhető el a helyi `.env` `MINIO_ROOT_*` értékeivel. A backend külön `S3_*` alkalmazásazonosságot kap, kizárólag a privát buckethez; a SPA csak `VITE_API_BASE_URL` publikus konfigurációt olvas. Valós AWS/OCI-fiók nem szükséges.
 
@@ -64,6 +64,16 @@ docker compose down
 ```
 
 A named volume-ok megmaradnak. A `docker compose down -v` adatot töröl, ezért nem része az alap leállításnak. Már inicializált adatbázis mellett a `.env` jelszavának cseréje önmagában nem módosítja a DB-felhasználó jelszavát.
+
+## Videó feltöltése, lejátszása és letöltése
+
+A CloudVault új feltöltésnél az MP4 (`.mp4`) és a WebM (`.webm`) videókonténert támogatja. Fájlonként legfeljebb 100 MiB tölthető fel, a szerver ennél kisebb határt is beállíthat. Feltöltéskor a szerver a tényleges tartalmat ellenőrzi. Az átnevezés önmagában nem alakítja át a fájlt.
+
+1. A **Saját fiók** oldalon a **Fájlok feltöltése** panelen válaszd ki a videót, majd kattints a **Feltöltés indítása** gombra.
+2. Sikeres feltöltés után a saját galériában kattints a videó kártyáján a **Videó lejátszása** gombra. A megnyíló előnézetben indítsd el a böngésző lejátszóját.
+3. Az előnézetben az **Eredeti fájl letöltése** gombbal mentheted az eredeti videót. Ha a böngésződ nem tudja lejátszani a videó kodekjét, az eredeti fájl továbbra is letölthető. A korábban általános fájlként tárolt videóknál a fájl részleteiből érhető el a letöltés.
+
+A böngészős próba H.264 kódolású MP4 és VP8 kódolású WebM mintával sikerült Chrome-ban. A lejátszás a videó kodekjétől és a böngésző támogatásától függ. [Böngészős tesztriport](docs/04_quality/test_report.md#videós-és-képes-böngészős-visszaellenőrzés-13)
 
 ## Opcionális fejlesztés helyi Node dev szerverekkel
 

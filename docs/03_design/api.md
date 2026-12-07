@@ -49,7 +49,7 @@ A jelenlegi scaffold a konfigurált `FRONTEND_PUBLIC_URL` origint credentiallel 
 | `GET /files` | **Implementált képlista-szelet** | owner cookie | Saját ACTIVE képek cursor-lapozott metaadatlistája |
 | `GET /files/trash` | Core MVP | owner cookie | Visszaállítható saját fájlok cursor-lapozott listája |
 | `GET /files/{fileId}` | Core MVP | owner cookie | Saját fájl biztonságos metaadata |
-| `GET /files/{fileId}/preview-url` | **Implementált képelőnézet-szelet** | owner cookie | Jogosított eredeti kép rövid életű inline URL-je |
+| `GET /files/{fileId}/preview-url` | **Implementált előnézet** | owner cookie | Jogosított eredeti kép vagy videó rövid életű inline URL-je |
 | `GET /files/{fileId}/download-url` | Core MVP | owner cookie | Rövid életű attachment download URL |
 | `DELETE /files/{fileId}` | Core MVP | owner cookie + Origin | Soft delete |
 | `POST /files/{fileId}/restore` | Core MVP | owner cookie + Origin | Restore a 30 napos retention alatt |
@@ -356,7 +356,7 @@ A 2026-11-01-i [ADR-017](../02_architecture/adr/ADR-017-direct-multipart-poc.md)
 
 **Implementált backend és metaadatgaléria-kliens, unit/template tesztekkel; képek frontend-betöltése és nagy előnézete is implementált.** Teljes helyi URL: `GET http://127.0.0.1:3000/api/v1/files`. Body nincs. Cookie/session + aktuális DB-user ellenőrzés kötelező; a frontend `credentials: include` módot használ. GET-ként hiányzó Origin megengedett, explicit eltérő Originre a közös CORS 403-at ad. Siker és hiba egyaránt `Cache-Control: no-store`.
 
-**Szűrés:** minden lekérdezés szerveroldalon az aktuális user `ownerId`-jára és `status=ACTIVE` értékre szűr. Az első szelet csak képek: a `detectedMimeType` nem null, egyezik a `mimeType`-pal, és a JPEG/PNG/WebP/GIF allowlist, valamint az aktuális `ALLOWED_MIME_TYPES` metszetében van. Pending, REJECTED/EXPIRED receipt mögötti pending, soft-deleted, video és ismeretlen típus nem kerül a listára. Nem kérhető másik owner, státusz vagy MIME query-paraméterrel. A későbbi videós lista külön szerződésbővítés.
+**Szűrés:** a lista az aktuális `ownerId` és az `ACTIVE` állapot alapján szűr. A `detectedMimeType` egyezik a `mimeType` értékével. A JPEG, PNG, WebP, GIF, MP4 és WebM az aktuális `ALLOWED_MIME_TYPES` beállítással metszve listázható. Az általános fájlok `application/octet-stream` típussal szerepelnek. Más tulajdonos, státusz vagy MIME nem adható meg query-paraméterrel.
 
 | Query | Szabály |
 |---|---|
@@ -425,8 +425,10 @@ Az automatizált retention purge nem része ennek az API-verziónak; `Later`.
 
 **Implementált backend-szelet, unit tesztekkel; a galéria ezt a végpontot használja a képekhez és a nagy előnézethez.** Példakérés: `GET /api/v1/files/018f4f35-20de-7a9c-a05a-6c5c9d4f1c32/preview-url`; nincs body vagy query-paraméter. Cookie/session + aktuális DB-user szükséges; Origin/CORS és no-store szabálya a GET /files-ével egyezik. Hibás UUID/ismeretlen query 400 VALIDATION_ERROR.
 
+Az MP4 és WebM előnézete ugyanazt a tulajdonosi végpontot használja. A böngésző az eredeti fájl rövid életű URL-jét a natív videólejátszóban, külön storage originről, `crossorigin=anonymous` beállítással éri el. Lejátszási hiba esetén új előnézeti URL kérhető, vagy az eredeti letölthető.
+
 1. Metaadat-lekérés kizárólag `id + aktuális ownerId + ACTIVE` szerint. Hiányzó, idegen, saját pending vagy soft-deleted fájl egységes **404 FILE_NOT_FOUND**, típus-/storage-ellenőrzés és presign nélkül. Az idegen fájl típusa/állapota nem szivároghat 415/503 válasszal sem.
-2. Támogatott tényleges típus: **image/jpeg, image/png, image/webp, image/gif**, az aktuális ALLOWED_MIME_TYPES-szal metszve; detectedMimeType nem null és egyezik a mimeType-pal. Csak már confirmált tartalom használható. Saját ACTIVE, de nem megfelelő típus/hiányzó detektálás esetén **415 PREVIEW_NOT_ALLOWED**. Video, SVG, HTML, JavaScript, XML és ismeretlen tartalom nem inline előnézet ebben a szeletben. Kiterjesztés vagy storage Content-Type önmagában nem elég.
+2. A JPEG, PNG, WebP, GIF, MP4 és WebM az aktuális `ALLOWED_MIME_TYPES` beállítással metszve használható inline előnézetként. A `detectedMimeType` értéke egyezik a deklarált típussal. Saját aktív fájlnál hiányzó vagy eltérő detektálás és tiltott típus esetén a válasz **415 PREVIEW_NOT_ALLOWED**. SVG, HTML, JavaScript, XML és általános fájl letöltésként érhető el.
 3. A meglévő adapterrel HEAD igazolja az objektum jelenlétét; bizonyított hiány **404 FILE_NOT_FOUND**, provider/access/bucket hiba **503 STORAGE_UNAVAILABLE**. A tényleges méretnek egyeznie kell a mentett pozitív mérettel; eltérésnél 503 STORAGE_UNAVAILABLE, URL nélkül. Nem végzünk új teljes letöltést/dekódolást. A hiány/hiba nem írja át a file státuszát vagy a kvótaszámlálókat.
 4. Signing után második id+ownerId+ACTIVE DB-lekérdezés és MIME-ellenőrzés történik. Az owner/ACTIVE feltétel elvesztése 404; az eredeti storageKey/név/méret/MIME megváltozása 503 STORAGE_UNAVAILABLE, az újonnan tiltott típus 415. Az elkészült URL ilyenkor nem kerül a válaszba. Nincs providerhíváson át tartott DB-lock vagy tranzakció. A meglévő createReadAccess adapter az eredeti objektumhoz ad presigned GET-et; nincs publikus bucket vagy nyers, tartós storage link.
 
@@ -853,6 +855,8 @@ Oldalfrissítéskor GET imports és explicit importválasztás, legfeljebb3 item
 ### Általános fájlok a folytatható importban
 
 A multipart import a korábbi képtípusok mellett `application/octet-stream` típusú általános fájlt fogad be. Ez tárolási osztályozás, nem tartalomtípus-azonosítás. A méret, a biztonságos név, a stabil fájlazonosító, a kvótafoglalás, a tárolt méret és a teljes SHA-256 egyezése általános fájlnál is kötelező. A képként kezdeményezett feltöltésnél a szerver továbbra is ellenőrzi a képszignatúrát. Az általános fájlhoz nincs inline előnézet vagy képfeldolgozás. A listában a típus és az ellenőrzött tárolási osztály egyaránt `application/octet-stream`.
+
+A `video/mp4` és `video/webm` feltöltése a meglévő közvetlen S3 multipart útvonalat használja. A feltöltési korlát 100 MiB, illetve az ennél kisebb konfigurált maximum. A szerver a már létező feltételes teljes hash-olvasás közben vizsgálja a konténert. MP4 esetén a márkajelölés, a legfeljebb 1 MiB-os `moov` blokk videósávja és a médiaadat jelenléte szükséges. A `moov` a médiaadat után is következhet. WebM esetén a WebM `DocType`, a videósáv és az első Cluster fejléce a fájl első 256 KiB-jában szükséges. Az ellenőrzés a konténer és a videósáv azonosítására szolgál. A képkockák dekódolását a böngésző végzi. Hibás vagy eltérő konténer deklarált videónál `UPLOAD_VALIDATION_FAILED`, a fájl aktiválása nélkül. Az általános fájlként tárolt régi videók osztályozása megmarad. A videóhoz nem keletkezik képfeldolgozási feladat.
 
 A `GET /files/{fileId}/download-url` csak a bejelentkezett tulajdonos aktív fájljához ad rövid életű hozzáférést. A válasz alakja a preview-url válaszával egyezik. A tároló a fájlt `application/octet-stream` és `Content-Disposition: attachment` fejléccel küldi, kódolt, biztonságos eredeti fájlnévvel. Idegen, törölt vagy még függő fájlhoz nem adható letöltési URL. A meglévő képes single-PUT init szerződése változatlan.
 
