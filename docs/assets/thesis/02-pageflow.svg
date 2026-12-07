@@ -11,7 +11,8 @@
 <polyline points="705,79 650,79 650,107 525,107 525,88" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <polyline points="733,30 733,16 139,16 139,142" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <polyline points="605,173 534,173" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-<polyline points="685,204 685,257" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<polyline points="783,286 756,286" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="905,88 905,118 945,118 945,338 538,338 538,315" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <rect x="25" y="30" width="145" height="58" rx="10" fill="#e0efff" stroke="#2563a0" />
 <text x="97.5" y="65.0" text-anchor="middle" font-size="17">/ · Kezdőlap</text>
 <rect x="225" y="30" width="160" height="58" rx="10" fill="#e0efff" stroke="#2563a0" />
@@ -32,10 +33,16 @@
 <rect x="289" y="142" width="245" height="62" rx="10" fill="#e0efff" stroke="#2563a0" />
 <text x="411.5" y="168.0" text-anchor="middle" font-size="17">429 / 503 a panelen</text>
 <text x="411.5" y="190.0" text-anchor="middle" font-size="17">Hiba és kézi retry</text>
-<rect x="605" y="257" width="150" height="58" rx="10" fill="#fff7ed" stroke="#b45309" stroke-dasharray="6 5" />
-<text x="680.0" y="292.0" text-anchor="middle" font-size="17">Kuka / Megosztás</text>
+<rect x="25" y="257" width="230" height="58" rx="10" fill="#e0efff" stroke="#2563a0" />
+<text x="140" y="281" text-anchor="middle" font-size="17">/share/{token}</text>
+<text x="140" y="302" text-anchor="middle" font-size="16">Vendég letöltőoldala</text>
+<rect x="289" y="257" width="275" height="58" rx="10" fill="#e0efff" stroke="#2563a0" />
+<text x="426.5" y="292" text-anchor="middle" font-size="17">Tárhely és Kuka a fiókoldalon</text>
+<rect x="605" y="257" width="150" height="58" rx="10" fill="#e0efff" stroke="#2563a0" />
+<text x="680" y="281" text-anchor="middle" font-size="16">Megosztás</text>
+<text x="680" y="303" text-anchor="middle" font-size="16">Kukába helyezés</text>
 <text x="625" y="49" font-size="15">Belépés</text>
 <text x="556" y="102" font-size="15">401</text>
-<text x="29" y="115" font-size="15">Auth API /me hiba</text>
-<text x="28" y="348" font-size="15">Escape visszazárja az előnézetet. A szaggatott nézetek tervezettek.</text>
+<text x="150" y="116" font-size="15">Auth API /me hiba</text>
+<text x="28" y="348" font-size="15">A vendég közvetlenül a megosztási linkről érkezik.</text>
 </g></svg>

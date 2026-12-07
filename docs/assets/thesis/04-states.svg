@@ -3,8 +3,8 @@
 <rect width="960" height="490" rx="14" fill="#f8fafc"/>
 <g font-family="Arial, sans-serif" fill="#0f172a">
 <polyline points="217,73 270,73" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-<polyline points="415,65 497,65" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
-<polyline points="497,88 415,88" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<polyline points="415,65 497,65" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="497,88 415,88" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <polyline points="184,185 259,180" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <polyline points="184,208 211,208 211,238 722,238 722,205" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 <polyline points="179,329 240,329" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
@@ -18,7 +18,7 @@
 <text x="120.5" y="79.0" text-anchor="middle" font-size="17">PENDING_UPLOAD</text>
 <rect x="270" y="48" width="145" height="50" rx="10" fill="#e0efff" stroke="#2563a0" />
 <text x="342.5" y="79.0" text-anchor="middle" font-size="17">ACTIVE</text>
-<rect x="497" y="48" width="187" height="50" rx="10" fill="#fff7ed" stroke="#b45309" stroke-dasharray="6 5" />
+<rect x="497" y="48" width="187" height="50" rx="10" fill="#e0efff" stroke="#2563a0" />
 <text x="590.5" y="79.0" text-anchor="middle" font-size="17">SOFT_DELETED</text>
 <rect x="24" y="170" width="160" height="50" rx="10" fill="#e0efff" stroke="#2563a0" />
 <text x="104.0" y="201.0" text-anchor="middle" font-size="17">OPEN</text>
@@ -39,8 +39,10 @@
 <rect x="704" y="416" width="224" height="50" rx="10" fill="#e0efff" stroke="#2563a0"/>
 <text x="816" y="447" text-anchor="middle" font-size="17">BLOCKED_QUOTA</text>
 <text x="25" y="32" font-size="15">FileObject</text>
+<text x="430" y="55" font-size="13">Kukába</text>
+<text x="394" y="118" font-size="14">Visszaállítás 30 napon belül</text>
 <text x="25" y="145" font-size="15">UploadOperation</text>
 <text x="25" y="280" font-size="15">ProcessingJob</text>
-<text x="26" y="383" font-size="15">Időzített retry → RUNNING</text>
+<text x="350" y="407" font-size="14">Időzített újrapróbálás</text>
 <text x="160" y="464" font-size="15">Kézi retry a kvóta rendezése után</text>
 </g></svg>
