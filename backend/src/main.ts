@@ -27,6 +27,9 @@ async function bootstrap(): Promise<void> {
 }
 
 void bootstrap().catch(() => {
-  Logger.error('Backend startup failed. Verify configuration, generated Prisma client and local services.', 'Bootstrap');
+  Logger.error(
+    'Backend startup failed. Verify configuration, generated Prisma client and local services.',
+    'Bootstrap',
+  );
   process.exitCode = 1;
 });

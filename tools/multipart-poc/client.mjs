@@ -5,9 +5,16 @@ import AwsS3 from '@uppy/aws-s3';
 // URLs/session capabilities exist only in memory. No Uppy default error logger.
 const silentLogger = { debug() {}, warn() {}, error() {} };
 const json = async (path, body) => {
-  const response = await fetch(path, { cache: 'no-store', ...(body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : {}) });
+  const response = await fetch(path, {
+    cache: 'no-store',
+    ...(body
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      : {}),
+  });
   if (!response.ok) throw new Error('POC_REQUEST_FAILED');
   return response.json();
 };
@@ -37,9 +44,18 @@ createApp({
         if (observation) {
           const entry = { ...observation, sizeBytes: body instanceof Blob ? body.size : 0, status: null };
           attempts.push(entry);
-          settledRequests.push(new Promise((resolve) => {
-            this.addEventListener('loadend', () => { entry.status = this.status; resolve(); }, { once: true });
-          }));
+          settledRequests.push(
+            new Promise((resolve) => {
+              this.addEventListener(
+                'loadend',
+                () => {
+                  entry.status = this.status;
+                  resolve();
+                },
+                { once: true },
+              );
+            }),
+          );
         }
         return originalSend.call(this, body);
       };
@@ -52,8 +68,11 @@ createApp({
           const response = await fetch(`/poc/image/${input.name}`, { cache: 'no-store' });
           const blob = await response.blob();
           const uppy = new Uppy({ logger: silentLogger, autoProceed: false });
-          uppy.use(AwsS3, { shouldUseMultipart: true, getChunkSize: () => input.partSize,
-            limit: 1, allowedMetaFields: false,
+          uppy.use(AwsS3, {
+            shouldUseMultipart: true,
+            getChunkSize: () => input.partSize,
+            limit: 1,
+            allowedMetaFields: false,
             signRequest: (request) => json('/poc/sign', { name: input.name, request }),
           });
           const id = uppy.addFile({ name: `${input.name}.png`, type: 'image/png', data: blob });
@@ -78,8 +97,14 @@ createApp({
         running.value = false;
       }
     }
-    onMounted(() => { if (new URL(location.href).searchParams.get('auto') === '1') void run(); });
-    return () => h('main', [h('h1', 'CloudVault multipart PoC'),
-      h('button', { disabled: running.value, onClick: run }, 'PoC futtatása'), h('pre', status.value)]);
+    onMounted(() => {
+      if (new URL(location.href).searchParams.get('auto') === '1') void run();
+    });
+    return () =>
+      h('main', [
+        h('h1', 'CloudVault multipart PoC'),
+        h('button', { disabled: running.value, onClick: run }, 'PoC futtatása'),
+        h('pre', status.value),
+      ]);
   },
 }).mount('#app');

@@ -29,10 +29,18 @@
     "test:container": "node --test scripts/container-environment.test.mjs",
     "storage:verify": "npm run build --workspace backend && node scripts/verify-storage.mjs",
     "uploads:cleanup": "npm run db:generate && npm run build --workspace backend && npm run cleanup:uploads --workspace backend",
-    "poc:multipart": "node tools/multipart-poc/server.mjs"
+    "poc:multipart": "node tools/multipart-poc/server.mjs",
+    "lint": "eslint \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs",
+    "format:check": "prettier --check \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs",
+    "format": "prettier --write \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs"
   },
   "devDependencies": {
     "@uppy/aws-s3": "6.3.0",
-    "@uppy/core": "6.3.0"
+    "@uppy/core": "6.3.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "prettier": "3.10.2",
+    "typescript-eslint": "8.75.0",
+    "vue-eslint-parser": "10.5.1"
   }
 }

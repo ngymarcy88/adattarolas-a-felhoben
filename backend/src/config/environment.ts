@@ -32,8 +32,15 @@ export function validateEnvironment(env: Record<string, unknown>): AppConfig {
     const raw = env[name] === undefined && fallback !== undefined ? fallback : required(name);
     try {
       const value = new URL(raw);
-      if (!protocols.includes(value.protocol) || !value.hostname || value.username || value.password ||
-          value.hash || value.search || (originOnly && value.pathname !== '/')) {
+      if (
+        !protocols.includes(value.protocol) ||
+        !value.hostname ||
+        value.username ||
+        value.password ||
+        value.hash ||
+        value.search ||
+        (originOnly && value.pathname !== '/')
+      ) {
         invalid.add(name);
       }
       return originOnly ? value.origin : raw;
@@ -50,8 +57,14 @@ export function validateEnvironment(env: Record<string, unknown>): AppConfig {
   const databaseUrl = required('DATABASE_URL');
   try {
     const value = new URL(databaseUrl);
-    if (!['postgres:', 'postgresql:'].includes(value.protocol) || !value.hostname ||
-        value.pathname.length < 2 || !value.username || !value.password) invalid.add('DATABASE_URL');
+    if (
+      !['postgres:', 'postgresql:'].includes(value.protocol) ||
+      !value.hostname ||
+      value.pathname.length < 2 ||
+      !value.username ||
+      !value.password
+    )
+      invalid.add('DATABASE_URL');
   } catch {
     invalid.add('DATABASE_URL');
   }
@@ -69,9 +82,12 @@ export function validateEnvironment(env: Record<string, unknown>): AppConfig {
     invalid.add('S3_BUCKET');
   }
   const allowedMimeTypes = text('ALLOWED_MIME_TYPES', supportedMimeTypes.join(','))
-    .split(',').map((value) => value.trim());
-  if (allowedMimeTypes.some((value) => !supportedMimeTypes.includes(value as AllowedMimeType)) ||
-      new Set(allowedMimeTypes).size !== allowedMimeTypes.length) {
+    .split(',')
+    .map((value) => value.trim());
+  if (
+    allowedMimeTypes.some((value) => !supportedMimeTypes.includes(value as AllowedMimeType)) ||
+    new Set(allowedMimeTypes).size !== allowedMimeTypes.length
+  ) {
     invalid.add('ALLOWED_MIME_TYPES');
   }
   const config: AppConfig = {

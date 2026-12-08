@@ -3,7 +3,12 @@
 export function containerDatabaseUrl(value) {
   try {
     const url = new URL(value);
-    if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.username || !url.password || url.pathname.length < 2) {
+    if (
+      !['postgres:', 'postgresql:'].includes(url.protocol) ||
+      !url.username ||
+      !url.password ||
+      url.pathname.length < 2
+    ) {
       throw new Error();
     }
     url.hostname = 'postgres';

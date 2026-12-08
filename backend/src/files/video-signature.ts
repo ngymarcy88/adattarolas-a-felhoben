@@ -27,7 +27,8 @@ function mp4VideoTrack(movie: Buffer): boolean {
     for (const media of boxes(track.data)) {
       if (media.kind !== 'mdia') continue;
       for (const handler of boxes(media.data)) {
-        if (handler.kind === 'hdlr' && handler.data.length >= 12 && handler.data.toString('latin1', 8, 12) === 'vide') return true;
+        if (handler.kind === 'hdlr' && handler.data.length >= 12 && handler.data.toString('latin1', 8, 12) === 'vide')
+          return true;
       }
     }
   }
@@ -60,9 +61,12 @@ class Mp4Signature {
         this.headerBytes += count;
         if (this.headerBytes < 8 || (this.header.readUInt32BE(0) === 1 && this.headerBytes < 16)) continue;
         const { kind, size, headerSize: used } = boxHeader(this.header, 0, this.fileSize - this.offset);
-        if (size < used || size > this.fileSize - this.offset ||
-            (kind === 'ftyp' && (size - used < 8 || size - used > 4096 || (size - used) % 4 !== 0)) ||
-            (kind === 'moov' && size - used > maxMovieBytes)) {
+        if (
+          size < used ||
+          size > this.fileSize - this.offset ||
+          (kind === 'ftyp' && (size - used < 8 || size - used > 4096 || (size - used) % 4 !== 0)) ||
+          (kind === 'moov' && size - used > maxMovieBytes)
+        ) {
           this.invalid = true;
           return;
         }
@@ -96,8 +100,15 @@ class Mp4Signature {
   }
 
   valid() {
-    return !this.invalid && this.headerBytes === 0 && this.remaining === 0 && this.offset === this.fileSize &&
-      this.brand && this.movie && this.media;
+    return (
+      !this.invalid &&
+      this.headerBytes === 0 &&
+      this.remaining === 0 &&
+      this.offset === this.fileSize &&
+      this.brand &&
+      this.movie &&
+      this.media
+    );
   }
 }
 
@@ -106,7 +117,10 @@ function vint(bytes: Buffer, offset: number, stripMarker: boolean) {
   if (!first) return null;
   let marker = 0x80;
   let length = 1;
-  while (!(first & marker)) { marker >>= 1; length++; }
+  while (!(first & marker)) {
+    marker >>= 1;
+    length++;
+  }
   if (offset + length > bytes.length || (!stripMarker && length > 4)) return null;
   let value = BigInt(stripMarker ? first & (marker - 1) : first);
   for (let n = 1; n < length; n++) value = (value << 8n) | BigInt(bytes[offset + n]!);

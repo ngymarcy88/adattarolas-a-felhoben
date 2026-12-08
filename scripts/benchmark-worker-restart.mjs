@@ -35,14 +35,24 @@ export async function recreateWorker(origin, fileCount, snapshot) {
       throw Error('Docker benchmark operation failed: ' + args[0]);
     }
   };
-  const container = async service => {
-    const id = await docker(['ps', '-q', '--filter', 'label=com.docker.compose.project=' + project,
-      '--filter', 'label=com.docker.compose.service=' + service]);
+  const container = async (service) => {
+    const id = await docker([
+      'ps',
+      '-q',
+      '--filter',
+      'label=com.docker.compose.project=' + project,
+      '--filter',
+      'label=com.docker.compose.service=' + service,
+    ]);
     assert.match(id, /^[a-f0-9]{12,64}$/, 'Exactly one running ' + service + ' is required');
     return id;
   };
   const frontend = await container('frontend');
-  assert.equal(await docker(['port', frontend, '8080/tcp']), new URL(origin).host, 'Benchmark origin must belong to the selected project');
+  assert.equal(
+    await docker(['port', frontend, '8080/tcp']),
+    new URL(origin).host,
+    'Benchmark origin must belong to the selected project',
+  );
   const worker = await container('thumbnail-worker');
   const startedAt = await docker(['inspect', '--format', '{{.State.StartedAt}}', worker]);
 
@@ -53,7 +63,7 @@ export async function recreateWorker(origin, fileCount, snapshot) {
   let started = false;
   try {
     const { completedOriginals, jobs } = await snapshot();
-    const active = jobs.filter(job => job.processing === 'RUNNING');
+    const active = jobs.filter((job) => job.processing === 'RUNNING');
     assert.equal(active.length, 1, 'Expected one running metadata job owned by this benchmark');
     assert.equal(active[0].processor, 'image-metadata');
     assert(completedOriginals > 0 && completedOriginals < fileCount, 'Fault must happen during the batch');

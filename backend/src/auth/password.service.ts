@@ -13,20 +13,32 @@ const PREFIX = `scrypt$v1$${COST}$${BLOCK_SIZE}$${PARALLELISM}`;
 // Preserve whitespace and Unicode exactly; reject invalid UTF-16 instead of
 // silently replacing lone surrogates during UTF-8 conversion.
 function isValidPassword(password: string): boolean {
-  return typeof password === 'string' && password.length > 0 &&
+  return (
+    typeof password === 'string' &&
+    password.length > 0 &&
     password.length <= MAX_PASSWORD_BYTES &&
     Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES &&
-    Buffer.from(password, 'utf8').toString('utf8') === password;
+    Buffer.from(password, 'utf8').toString('utf8') === password
+  );
 }
 
 function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scrypt(password, salt, KEY_BYTES, {
-      N: COST, r: BLOCK_SIZE, p: PARALLELISM, maxmem: MAX_MEMORY_BYTES,
-    }, (error, key) => {
-      if (error) reject(error);
-      else resolve(key);
-    });
+    scrypt(
+      password,
+      salt,
+      KEY_BYTES,
+      {
+        N: COST,
+        r: BLOCK_SIZE,
+        p: PARALLELISM,
+        maxmem: MAX_MEMORY_BYTES,
+      },
+      (error, key) => {
+        if (error) reject(error);
+        else resolve(key);
+      },
+    );
   });
 }
 
@@ -48,9 +60,14 @@ export class PasswordService {
       return false;
     }
     const parts = storedHash.split('$');
-    if (parts.length !== 7 || parts.slice(0, 5).join('$') !== PREFIX ||
-        parts[5].length !== SALT_BYTES * 2 || parts[6].length !== KEY_BYTES * 2 ||
-        !/^[0-9a-f]{32}$/.test(parts[5]) || !/^[0-9a-f]{128}$/.test(parts[6])) {
+    if (
+      parts.length !== 7 ||
+      parts.slice(0, 5).join('$') !== PREFIX ||
+      parts[5].length !== SALT_BYTES * 2 ||
+      parts[6].length !== KEY_BYTES * 2 ||
+      !/^[0-9a-f]{32}$/.test(parts[5]) ||
+      !/^[0-9a-f]{128}$/.test(parts[6])
+    ) {
       return false;
     }
     // Stored input cannot select arbitrary costs, key lengths or memory usage.

@@ -9,9 +9,10 @@ jest.mock('../src/generated/prisma/client', () => ({
 }));
 jest.mock('@prisma/adapter-pg', () => ({ PrismaPg: jest.fn() }));
 
-const createService = () => new PrismaService({
-  getOrThrow: jest.fn().mockReturnValue({ databaseUrl: 'postgresql://unit:private@localhost/test' }),
-} as unknown as ConfigService);
+const createService = () =>
+  new PrismaService({
+    getOrThrow: jest.fn().mockReturnValue({ databaseUrl: 'postgresql://unit:private@localhost/test' }),
+  } as unknown as ConfigService);
 
 describe('PrismaService lifecycle', () => {
   it('connects and disconnects through the application lifecycle', async () => {
@@ -25,7 +26,9 @@ describe('PrismaService lifecycle', () => {
   it('sanitizes driver connection failures', async () => {
     const service = createService();
     (service.$connect as jest.Mock).mockRejectedValueOnce(new Error('postgresql://unit:private@host/test'));
-    await expect(service.onModuleInit()).rejects.toThrow('Database connection failed. Verify local infrastructure and configuration.');
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'Database connection failed. Verify local infrastructure and configuration.',
+    );
   });
 
   it('sanitizes driver shutdown failures', async () => {

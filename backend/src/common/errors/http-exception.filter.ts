@@ -26,17 +26,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = http.getRequest<RequestWithId>();
     const response = http.getResponse<Response>();
     const requestId = request.requestId ?? randomUUID();
-    const bodyParserError = exception instanceof Error && 'type' in exception
-      ? exception.type : undefined;
-    const status = exception instanceof HttpException ? exception.getStatus()
-      : bodyParserError === 'entity.parse.failed' ? 400
-      : bodyParserError === 'entity.too.large' ? 413
-      : bodyParserError === 'charset.unsupported' || bodyParserError === 'encoding.unsupported' ? 415
-      : 500;
+    const bodyParserError = exception instanceof Error && 'type' in exception ? exception.type : undefined;
+    const status =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : bodyParserError === 'entity.parse.failed'
+          ? 400
+          : bodyParserError === 'entity.too.large'
+            ? 413
+            : bodyParserError === 'charset.unsupported' || bodyParserError === 'encoding.unsupported'
+              ? 415
+              : 500;
     const fallback = { code: 'INTERNAL_ERROR', message: 'Váratlan hiba történt. Próbáld újra később.' };
-    const safe = exception instanceof ApiError
-      ? { code: exception.code, message: exception.message }
-      : safeErrors[status] ?? fallback;
+    const safe =
+      exception instanceof ApiError
+        ? { code: exception.code, message: exception.message }
+        : (safeErrors[status] ?? fallback);
     if (status >= 500) {
       this.logger.error({ event: 'http_request_failed', requestId, status, code: safe.code });
     }
