@@ -19,21 +19,25 @@ async function perform(operation: (signal: AbortSignal) => Promise<void>) {
   request = controller;
   loading.value = true;
   error.value = '';
-  try { await operation(controller.signal); }
-  catch (failure) {
+  try {
+    await operation(controller.signal);
+  } catch (failure) {
     if (controller.signal.aborted) return;
     if (failure instanceof FileLifecycleError && failure.status === 401) emit('unauthorized');
     else error.value = failure instanceof FileLifecycleError ? failure.message : 'A Kuka most nem érhető el.';
   } finally {
     loading.value = false;
-    if (active && refreshPending) { refreshPending = false; void load(); }
+    if (active && refreshPending) {
+      refreshPending = false;
+      void load();
+    }
   }
 }
 function load(more = false) {
-  return perform(async signal => {
+  return perform(async (signal) => {
     const page = await fileLifecycleClient.trash(more ? cursor.value : null, signal);
     if (signal.aborted) return;
-    const combined = new Map((more ? items.value : []).map(file => [file.id, file]));
+    const combined = new Map((more ? items.value : []).map((file) => [file.id, file]));
     for (const file of page.items) combined.set(file.id, file);
     items.value = [...combined.values()];
     cursor.value = page.nextCursor;
@@ -42,19 +46,26 @@ function load(more = false) {
 }
 function restore(id: string) {
   if (props.disabled) return;
-  return perform(async signal => {
+  return perform(async (signal) => {
     await fileLifecycleClient.restore(id, signal);
     if (signal.aborted) return;
-    items.value = items.value.filter(file => file.id !== id);
+    items.value = items.value.filter((file) => file.id !== id);
     refreshPending = true;
     emit('restored');
   });
 }
-watch(() => props.refreshVersion, () => {
-  if (loading.value) refreshPending = true;
-  else void load();
-}, { immediate: true });
-onBeforeUnmount(() => { active = false; request?.abort(); });
+watch(
+  () => props.refreshVersion,
+  () => {
+    if (loading.value) refreshPending = true;
+    else void load();
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => {
+  active = false;
+  request?.abort();
+});
 </script>
 
 <template>
@@ -68,13 +79,26 @@ onBeforeUnmount(() => { active = false; request?.abort(); });
       <li v-for="file in items" :key="file.id" class="flex flex-wrap items-center justify-between gap-2 py-3">
         <div class="min-w-0">
           <p class="break-all font-medium">{{ file.originalName }}</p>
-          <p class="text-sm text-slate-600">Visszaállítható eddig: {{ new Date(file.purgeAfter).toLocaleString('hu-HU') }}</p>
+          <p class="text-sm text-slate-600">
+            Visszaállítható eddig: {{ new Date(file.purgeAfter).toLocaleString('hu-HU') }}
+          </p>
         </div>
-        <button type="button" :disabled="disabled || loading" class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
-          :aria-label="'Visszaállítás: ' + file.originalName" @click="restore(file.id)">Visszaállítás</button>
+        <button
+          type="button"
+          :disabled="disabled || loading"
+          class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
+          :aria-label="'Visszaállítás: ' + file.originalName"
+          @click="restore(file.id)"
+        >
+          Visszaállítás
+        </button>
       </li>
     </ul>
-    <button v-if="cursor" type="button" :disabled="disabled || loading" class="mt-2 underline" @click="load(true)">További törölt fájlok</button>
-    <button type="button" :disabled="disabled || loading" class="mt-2 ml-3 underline" @click="load()">Kuka frissítése</button>
+    <button v-if="cursor" type="button" :disabled="disabled || loading" class="mt-2 underline" @click="load(true)">
+      További törölt fájlok
+    </button>
+    <button type="button" :disabled="disabled || loading" class="mt-2 ml-3 underline" @click="load()">
+      Kuka frissítése
+    </button>
   </details>
 </template>

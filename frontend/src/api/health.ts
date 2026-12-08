@@ -18,10 +18,8 @@ export function parseApiBaseUrl(value: string | undefined): string {
   } catch {
     throw new Error('A VITE_API_BASE_URL konfiguráció érvénytelen.');
   }
-  if (
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username || url.password || url.search || url.hash
-  ) throw new Error('A VITE_API_BASE_URL konfiguráció érvénytelen.');
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+    throw new Error('A VITE_API_BASE_URL konfiguráció érvénytelen.');
   return url.toString().replace(/\/+$/, '');
 }
 

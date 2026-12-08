@@ -114,6 +114,12 @@ Mindkét állapot külön látható a pull request Checks fülén. A Prisma-gene
 
 A sikeres build után a GitHub Actions futás **Artifacts** részében 30 napig letölthető a `cloudvault-build-<commit-sha>-<futási-kísérlet>` csomag. A ZIP a `backend/dist/` és a `frontend/dist/` kimenetét, valamint a `BUILD_COMMIT.txt` fájlt tartalmazza. Pull request esetén az azonosító a GitHub által összeállított és ténylegesen buildelt merge commit SHA-ja. A futtatási környezetet a fenti Docker Compose Quickstart állítja össze.
 
+## Lint és formátum
+
+A gyökérből futtasd az `npm run lint` és az `npm run format:check` parancsot. A formátum javításához használható az `npm run format`. Az ellenőrzés az alkalmazáskódra, a tesztekre és az itt karbantartott JavaScript-szkriptekre terjed ki. A generált Prisma-kódot és buildkimenetet kihagyja.
+
+A GitHub Actions ugyanezeket a parancsokat futtatja, külön **Lint** és **Format check** jobban.
+
 ## Hibaelhárítás
 
 - **Docker daemon nem érhető el:** indítsd el Docker Desktopot; WSL-ben ellenőrizd a disztribúció Docker-integrációját és a `docker version` Server részét.

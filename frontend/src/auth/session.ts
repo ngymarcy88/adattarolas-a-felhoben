@@ -7,7 +7,10 @@ export function createSessionState() {
 }
 export const session = createSessionState();
 
-export function createSessionGuard(state: ReturnType<typeof createSessionState>, loadUser: (signal: AbortSignal) => Promise<AuthUser>): NavigationGuard {
+export function createSessionGuard(
+  state: ReturnType<typeof createSessionState>,
+  loadUser: (signal: AbortSignal) => Promise<AuthUser>,
+): NavigationGuard {
   let navigation = 0;
   let controller: AbortController | undefined;
   return async (to) => {
@@ -24,7 +27,9 @@ export function createSessionGuard(state: ReturnType<typeof createSessionState>,
       return true;
     } catch (error) {
       if (attempt !== navigation) return false;
-      return { name: error instanceof AuthRequestError && error.code === 'unauthorized' ? 'login' : 'auth-unavailable' };
+      return {
+        name: error instanceof AuthRequestError && error.code === 'unauthorized' ? 'login' : 'auth-unavailable',
+      };
     } finally {
       if (attempt === navigation) state.checking.value = false;
     }

@@ -26,8 +26,12 @@ export class ProcessingController {
   @Post(':fileId/processing/thumbnail/retry')
   @Header('Cache-Control', 'no-store')
   @UseGuards(OriginGuard, SessionGuard, ProcessingRetryGuard)
-  async retry(@Req() request: AuthenticatedRequest, @Param('fileId', FileIdPipe) id: string,
-    @Body(ProcessingRetryPipe) input: { expectedRetryRevision: number }, @Res() response: Response) {
+  async retry(
+    @Req() request: AuthenticatedRequest,
+    @Param('fileId', FileIdPipe) id: string,
+    @Body(ProcessingRetryPipe) input: { expectedRetryRevision: number },
+    @Res() response: Response,
+  ) {
     const result = await this.processing.retry(request.user.id, id, input.expectedRetryRevision);
     response.status(result.changed ? 202 : 200).json(result.body);
   }

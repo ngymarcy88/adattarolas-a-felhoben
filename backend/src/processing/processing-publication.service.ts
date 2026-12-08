@@ -9,7 +9,8 @@ import { assertWebpOutput } from './webp-output';
 
 export class ProcessingPublicationError extends Error {
   constructor(readonly code: 'PROCESSING_STORAGE_UNAVAILABLE' | 'PROCESSOR_ABORTED') {
-    super('Processing publication failed.'); this.name = 'ProcessingPublicationError';
+    super('Processing publication failed.');
+    this.name = 'ProcessingPublicationError';
   }
 }
 export type PublicationOutcome = { state: 'succeeded'; result: DerivedObject } | { state: 'pending' | 'blocked' };
@@ -17,38 +18,72 @@ export type PublicationOutcome = { state: 'succeeded'; result: DerivedObject } |
 /** Explicit application service only: no polling, processor invocation, startup hook or HTTP wiring. */
 @Injectable()
 export class ProcessingPublicationService {
-  constructor(private readonly state: ProcessingStateService,
-    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage) {}
+  constructor(
+    private readonly state: ProcessingStateService,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
+  ) {}
 
-  async publish(claim: Claim, output: ThumbnailResult, source: { sha256: string; etag: string },
-    signal?: AbortSignal, recoverUncertainWrite = false): Promise<PublicationOutcome> {
+  async publish(
+    claim: Claim,
+    output: ThumbnailResult,
+    source: { sha256: string; etag: string },
+    signal?: AbortSignal,
+    recoverUncertainWrite = false,
+  ): Promise<PublicationOutcome> {
     // Capture all caller-owned data before the first await. TS readonly alone is not an ownership boundary.
-    const token: Claim = Object.freeze({ ownerId: claim.ownerId, fileId: claim.fileId, jobId: claim.jobId,
-      attemptId: claim.attemptId, leaseOwner: claim.leaseOwner, fence: claim.fence,
-      implementationFingerprint: claim.implementationFingerprint });
-    if (!output || !(output.bytes instanceof Uint8Array) || output.bytes.byteLength < 1 || output.bytes.byteLength > 524288 ||
-        output.kind !== 'artifact' || output.mimeType !== 'image/webp' || output.selectedFrame !== 0 ||
-        output.sizeBytes !== output.bytes.byteLength || output.implementationFingerprint !== token.implementationFingerprint) {
+    const token: Claim = Object.freeze({
+      ownerId: claim.ownerId,
+      fileId: claim.fileId,
+      jobId: claim.jobId,
+      attemptId: claim.attemptId,
+      leaseOwner: claim.leaseOwner,
+      fence: claim.fence,
+      implementationFingerprint: claim.implementationFingerprint,
+    });
+    if (
+      !output ||
+      !(output.bytes instanceof Uint8Array) ||
+      output.bytes.byteLength < 1 ||
+      output.bytes.byteLength > 524288 ||
+      output.kind !== 'artifact' ||
+      output.mimeType !== 'image/webp' ||
+      output.selectedFrame !== 0 ||
+      output.sizeBytes !== output.bytes.byteLength ||
+      output.implementationFingerprint !== token.implementationFingerprint
+    ) {
       throw new ProcessingStateError('PROCESSING_INVALID_ARGUMENT');
     }
     const bytes = Buffer.from(output.bytes);
-    const metadata: CandidateMetadata = Object.freeze({ sourceSha256: source.sha256, sourceETag: source.etag,
-      outputSha256: output.sha256, sizeBytes: bytes.length, width: output.width, height: output.height,
-      implementationFingerprint: output.implementationFingerprint });
+    const metadata: CandidateMetadata = Object.freeze({
+      sourceSha256: source.sha256,
+      sourceETag: source.etag,
+      outputSha256: output.sha256,
+      sizeBytes: bytes.length,
+      width: output.width,
+      height: output.height,
+      implementationFingerprint: output.implementationFingerprint,
+    });
     if (createHash('sha256').update(bytes).digest('hex') !== metadata.outputSha256) {
       throw new ProcessingStateError('PROCESSING_INVALID_ARGUMENT');
     }
-    try { assertWebpOutput(bytes, metadata.width, metadata.height); }
-    catch { throw new ProcessingStateError('PROCESSING_INVALID_ARGUMENT'); }
+    try {
+      assertWebpOutput(bytes, metadata.width, metadata.height);
+    } catch {
+      throw new ProcessingStateError('PROCESSING_INVALID_ARGUMENT');
+    }
     if (signal?.aborted) throw new ProcessingPublicationError('PROCESSOR_ABORTED');
 
     // A lost commit response deliberately grants no write authority. Never retry reserve/PUT blindly.
     let reservation: Reservation;
-    try { reservation = await this.state.reserve(token, metadata); }
-    catch (error) {
+    try {
+      reservation = await this.state.reserve(token, metadata);
+    } catch (error) {
       // A known source/state observation is safe to persist with the same current token.
       // Never compensate an unknown DB commit outcome or a policy/operator conflict.
-      if (error instanceof ProcessingStateError && (error.code === 'SOURCE_CHANGED' || error.code === 'SOURCE_NOT_ACTIVE')) {
+      if (
+        error instanceof ProcessingStateError &&
+        (error.code === 'SOURCE_CHANGED' || error.code === 'SOURCE_NOT_ACTIVE')
+      ) {
         await this.state.fail(token, error.code).catch(() => undefined);
       }
       throw error;
@@ -61,21 +96,36 @@ export class ProcessingPublicationService {
     try {
       if (signal?.aborted) throw new ProcessingPublicationError('PROCESSOR_ABORTED');
       const receipt = await this.storage.writeDerived({ key: reservation.attempt.candidateKey, bytes, signal });
-      if (receipt.sizeBytes !== metadata.sizeBytes || receipt.sha256 !== metadata.outputSha256 || receipt.contentType !== 'image/webp' ||
-          typeof receipt.etag !== 'string' || !receipt.etag || receipt.etag.length > 256 || /[\u0000-\u001f\u007f]/.test(receipt.etag)) {
+      if (
+        receipt.sizeBytes !== metadata.sizeBytes ||
+        receipt.sha256 !== metadata.outputSha256 ||
+        receipt.contentType !== 'image/webp' ||
+        typeof receipt.etag !== 'string' ||
+        !receipt.etag ||
+        receipt.etag.length > 256 ||
+        /[\u0000-\u001f\u007f]/.test(receipt.etag)
+      ) {
         throw new ProcessingPublicationError('PROCESSING_STORAGE_UNAVAILABLE');
       }
       const head = await this.storage.head(reservation.attempt.candidateKey);
-      if (!head || head.sizeBytes !== metadata.sizeBytes || head.contentType !== 'image/webp' || head.etag !== receipt.etag) {
+      if (
+        !head ||
+        head.sizeBytes !== metadata.sizeBytes ||
+        head.contentType !== 'image/webp' ||
+        head.etag !== receipt.etag
+      ) {
         throw new ProcessingPublicationError('PROCESSING_STORAGE_UNAVAILABLE');
       }
     } catch (error) {
       // A timeout, 409/412, bad acknowledgement or HEAD failure may still leave an object.
       // fail() never releases R and cannot overwrite a concurrent winner. Even if DB is unavailable,
       // the committed WRITE_PENDING reservation remains the authoritative conservative fallback.
-      const aborted = signal?.aborted || error instanceof ProcessingPublicationError && error.code === 'PROCESSOR_ABORTED';
+      const aborted =
+        signal?.aborted || (error instanceof ProcessingPublicationError && error.code === 'PROCESSOR_ABORTED');
       if (!recoverUncertainWrite) {
-        await this.state.fail(token, aborted ? 'PROCESSOR_ABORTED' : 'PROCESSING_STORAGE_UNAVAILABLE').catch(() => undefined);
+        await this.state
+          .fail(token, aborted ? 'PROCESSOR_ABORTED' : 'PROCESSING_STORAGE_UNAVAILABLE')
+          .catch(() => undefined);
       }
       throw new ProcessingPublicationError(aborted ? 'PROCESSOR_ABORTED' : 'PROCESSING_STORAGE_UNAVAILABLE');
     }

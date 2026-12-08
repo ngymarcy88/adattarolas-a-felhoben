@@ -10,7 +10,10 @@ import { RegistrationGuard } from './registration.guard';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly sessions: SessionService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
 
   @Post('register')
   @Header('Cache-Control', 'no-store')
@@ -44,5 +47,4 @@ export class AuthController {
   me(@Req() request: AuthenticatedRequest) {
     return { user: request.user };
   }
-
 }

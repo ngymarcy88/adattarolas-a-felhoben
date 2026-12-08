@@ -1,7 +1,17 @@
 // Isolated PoC adapter. Production storage/accounting is deliberately not imported.
-import { S3Client, CreateBucketCommand, CreateMultipartUploadCommand, UploadPartCommand,
-  ListPartsCommand, CompleteMultipartUploadCommand, GetObjectCommand, HeadObjectCommand,
-  DeleteObjectCommand, AbortMultipartUploadCommand, DeleteBucketCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  CreateBucketCommand,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  ListPartsCommand,
+  CompleteMultipartUploadCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
+  AbortMultipartUploadCommand,
+  DeleteBucketCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
@@ -11,15 +21,26 @@ export const PART_SIZE = 5 * 1024 * 1024;
 export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 export class PocStorage {
   constructor(options, bucket) {
-    this.client = new S3Client({ ...options, forcePathStyle: true, maxAttempts: 1,
-      requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED' });
+    this.client = new S3Client({
+      ...options,
+      forcePathStyle: true,
+      maxAttempts: 1,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+    });
     this.bucket = bucket;
     this.sessions = [];
   }
-  async create() { await this.client.send(new CreateBucketCommand({ Bucket: this.bucket })); }
-  input(session) { return { Bucket: this.bucket, Key: session.key, UploadId: session.uploadId }; }
+  async create() {
+    await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
+  }
+  input(session) {
+    return { Bucket: this.bucket, Key: session.key, UploadId: session.uploadId };
+  }
   async start(key) {
-    const result = await this.client.send(new CreateMultipartUploadCommand({ Bucket: this.bucket, Key: key, ContentType: 'image/png' }));
+    const result = await this.client.send(
+      new CreateMultipartUploadCommand({ Bucket: this.bucket, Key: key, ContentType: 'image/png' }),
+    );
     const session = { key, uploadId: result.UploadId };
     this.sessions.push(session);
     return session;
@@ -36,9 +57,12 @@ export class PocStorage {
   }
   async sign(session, request) {
     const input = this.input(session);
-    const command = request.method === 'GET' ? new ListPartsCommand(input)
-      : request.method === 'POST' ? new CompleteMultipartUploadCommand(input)
-        : new UploadPartCommand({ ...input, PartNumber: request.partNumber });
+    const command =
+      request.method === 'GET'
+        ? new ListPartsCommand(input)
+        : request.method === 'POST'
+          ? new CompleteMultipartUploadCommand(input)
+          : new UploadPartCommand({ ...input, PartNumber: request.partNumber });
     return { url: await getSignedUrl(this.client, command, { expiresIn: 120 }) };
   }
   async put(session, partNumber, bytes) {
@@ -60,15 +84,24 @@ export class PocStorage {
         response.resume();
         request.destroy(new Error('Unexpected response to incomplete body'));
       });
-      request.once('error', (error) => { if (!deliberatelyAborted) reject(new Error('Incomplete PUT transport failed')); });
+      request.once('error', (error) => {
+        if (!deliberatelyAborted) reject(new Error('Incomplete PUT transport failed'));
+      });
       request.once('close', () => {
         clearTimeout(timer);
         if (deliberatelyAborted) resolve(written);
       });
       request.write(body.subarray(0, prefixBytes), (error) => {
-        if (error) { request.destroy(); reject(new Error('Incomplete PUT write failed')); return; }
+        if (error) {
+          request.destroy();
+          reject(new Error('Incomplete PUT write failed'));
+          return;
+        }
         written = prefixBytes;
-        setTimeout(() => { deliberatelyAborted = true; request.destroy(); }, 150);
+        setTimeout(() => {
+          deliberatelyAborted = true;
+          request.destroy();
+        }, 150);
       });
     });
   }
@@ -80,19 +113,30 @@ export class PocStorage {
     return { sizeBytes: bytes.length, sha256: sha256(bytes), mimeType: result.ContentType };
   }
   async assertNotPublished(session) {
-    await assert.rejects(this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: session.key })),
-      (error) => error.$metadata?.httpStatusCode === 404);
+    await assert.rejects(
+      this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: session.key })),
+      (error) => error.$metadata?.httpStatusCode === 404,
+    );
   }
   async cleanup() {
     let failed = false;
     for (const session of this.sessions) {
-      try { await this.client.send(new AbortMultipartUploadCommand(this.input(session))); }
-      catch (error) { if (error.name !== 'NoSuchUpload') failed = true; }
-      try { await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: session.key })); }
-      catch { failed = true; }
+      try {
+        await this.client.send(new AbortMultipartUploadCommand(this.input(session)));
+      } catch (error) {
+        if (error.name !== 'NoSuchUpload') failed = true;
+      }
+      try {
+        await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: session.key }));
+      } catch {
+        failed = true;
+      }
     }
-    try { await this.client.send(new DeleteBucketCommand({ Bucket: this.bucket })); }
-    catch { failed = true; }
+    try {
+      await this.client.send(new DeleteBucketCommand({ Bucket: this.bucket }));
+    } catch {
+      failed = true;
+    }
     this.client.destroy();
     if (failed) throw new Error('POC_CLEANUP_FAILED');
   }

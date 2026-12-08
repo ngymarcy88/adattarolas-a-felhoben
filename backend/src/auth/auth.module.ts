@@ -14,6 +14,15 @@ import { RegistrationGuard } from './registration.guard';
   imports: [PrismaModule],
   controllers: [AuthController],
   exports: [SessionGuard, OriginGuard, SessionService, AuthService],
-  providers: [AuthService, PasswordService, RegisterValidationPipe, RegistrationGuard, SessionService, SessionGuard, OriginGuard, LoginValidationPipe],
+  providers: [
+    AuthService,
+    PasswordService,
+    RegisterValidationPipe,
+    RegistrationGuard,
+    SessionService,
+    SessionGuard,
+    OriginGuard,
+    LoginValidationPipe,
+  ],
 })
 export class AuthModule {}
