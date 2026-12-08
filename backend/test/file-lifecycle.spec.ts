@@ -16,8 +16,18 @@ const oneDay = 86_400_000;
 
 function fixture() {
   const now = new Date();
-  let file = { id: fileId, ownerId: owner, originalName: 'test.png', mimeType: 'image/png', detectedMimeType: 'image/png',
-    sizeBytes: 16n, createdAt: now, status: 'ACTIVE', deletedAt: null as Date | null, purgeAfter: null as Date | null };
+  let file = {
+    id: fileId,
+    ownerId: owner,
+    originalName: 'test.png',
+    mimeType: 'image/png',
+    detectedMimeType: 'image/png',
+    sizeBytes: 16n,
+    createdAt: now,
+    status: 'ACTIVE',
+    deletedAt: null as Date | null,
+    purgeAfter: null as Date | null,
+  };
   type Link = { id: string; createdByUserId: string; fileObjectId: string; tokenHash: string; expiresAt: Date };
   let links: Link[] = [];
   const cancelFileJobs = jest.fn();
@@ -33,7 +43,7 @@ function fixture() {
         const { ownerId: _owner, ...publicFields } = file;
         return publicFields;
       }),
-      findMany: jest.fn(() => file.status === 'SOFT_DELETED' ? [file] : []),
+      findMany: jest.fn(() => (file.status === 'SOFT_DELETED' ? [file] : [])),
       update: jest.fn(({ data }) => {
         const { updatedAt: _updated, ...fields } = data;
         file = { ...file, ...fields };
@@ -47,35 +57,81 @@ function fixture() {
         links.push(link);
         return { id: link.id, expiresAt: link.expiresAt };
       }),
-      deleteMany: jest.fn(() => { links = []; }),
-      findFirst: jest.fn(({ where }) => links.find(link => link.tokenHash === where.tokenHash &&
-        link.expiresAt > where.expiresAt.gt && file.status === where.fileObject.status) ?? null),
+      deleteMany: jest.fn(() => {
+        links = [];
+      }),
+      findFirst: jest.fn(
+        ({ where }) =>
+          links.find(
+            (link) =>
+              link.tokenHash === where.tokenHash &&
+              link.expiresAt > where.expiresAt.gt &&
+              file.status === where.fileObject.status,
+          ) ?? null,
+      ),
     },
     auditEvent: { create: jest.fn() },
     user: { findUnique: jest.fn(() => ({ usedStorageBytes: 20n, reservedStorageBytes: 9n, storageLimitBytes: 100n })) },
   };
   let tail = Promise.resolve();
-  const prisma = { ...tx, $transaction: (fn: (value: typeof tx) => Promise<unknown>) => {
-    const result = tail.then(async () => {
-      const before = file;
-      const beforeLinks = [...links];
-      try { return await fn(tx); }
-      catch (error) { file = before; links = beforeLinks; throw error; }
-    });
-    tail = result.then(() => undefined, () => undefined);
-    return result;
-  } };
+  const prisma = {
+    ...tx,
+    $transaction: (fn: (value: typeof tx) => Promise<unknown>) => {
+      const result = tail.then(async () => {
+        const before = file;
+        const beforeLinks = [...links];
+        try {
+          return await fn(tx);
+        } catch (error) {
+          file = before;
+          links = beforeLinks;
+          throw error;
+        }
+      });
+      tail = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
+    },
+  };
   const config = { getOrThrow: () => ({ frontendPublicUrl: 'https://cloudvault.example.test' }) };
-  const preview = { download: jest.fn().mockResolvedValue({ url: 'https://storage.example.test/read', expiresAt: new Date(+now + 10_000).toISOString() }) };
-  const service = new FileLifecycleService(prisma as unknown as PrismaService, config as unknown as ConfigService,
-    { cancelFileJobs } as unknown as ProcessingStateService, preview as unknown as FilePreviewService);
-  return { service, now, tx, preview, cancelFileJobs, get links() { return links; }, get file() { return file; } };
+  const preview = {
+    download: jest
+      .fn()
+      .mockResolvedValue({
+        url: 'https://storage.example.test/read',
+        expiresAt: new Date(+now + 10_000).toISOString(),
+      }),
+  };
+  const service = new FileLifecycleService(
+    prisma as unknown as PrismaService,
+    config as unknown as ConfigService,
+    { cancelFileJobs } as unknown as ProcessingStateService,
+    preview as unknown as FilePreviewService,
+  );
+  return {
+    service,
+    now,
+    tx,
+    preview,
+    cancelFileJobs,
+    get links() {
+      return links;
+    },
+    get file() {
+      return file;
+    },
+  };
 }
 
 it('projects quota counters and subtracts both used and reserved from available space', async () => {
   const { service, tx } = fixture();
   await expect(service.usage(owner)).resolves.toEqual({
-    usedStorageBytes: 20, reservedStorageBytes: 9, storageLimitBytes: 100, availableStorageBytes: 71,
+    usedStorageBytes: 20,
+    reservedStorageBytes: 9,
+    storageLimitBytes: 100,
+    availableStorageBytes: 71,
   });
   tx.user.findUnique.mockReturnValueOnce({ usedStorageBytes: 123n, reservedStorageBytes: 9n, storageLimitBytes: 100n });
   await expect(service.usage(owner)).resolves.toMatchObject({ availableStorageBytes: 0 });
@@ -92,12 +148,18 @@ it('stores only the digest, and revokes an existing link across delete and resto
   await expect(service.redeem(token)).resolves.toHaveProperty('url');
   expect(preview.download).toHaveBeenCalledWith(owner, fileId, +expiry);
   const result = await service.delete(owner, fileId);
-  expect(result.file).toMatchObject({ status: 'SOFT_DELETED', deletedAt: now, purgeAfter: new Date(+now + 30 * oneDay) });
+  expect(result.file).toMatchObject({
+    status: 'SOFT_DELETED',
+    deletedAt: now,
+    purgeAfter: new Date(+now + 30 * oneDay),
+  });
   await service.delete(owner, fileId);
   expect(cancelFileJobs).toHaveBeenCalledTimes(1);
   expect(tx.fileObject.update).toHaveBeenCalledTimes(1);
   await expect(service.redeem(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
-  await expect(service.restore(owner, fileId)).resolves.toMatchObject({ file: { status: 'ACTIVE', deletedAt: null, purgeAfter: null } });
+  await expect(service.restore(owner, fileId)).resolves.toMatchObject({
+    file: { status: 'ACTIVE', deletedAt: null, purgeAfter: null },
+  });
   await expect(service.redeem(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
   expect(tx.fileObject.update.mock.calls.map(([arg]) => arg.data)).toEqual([
     { status: 'SOFT_DELETED', deletedAt: now, purgeAfter: new Date(+now + 30 * oneDay), updatedAt: now },
@@ -162,8 +224,12 @@ it('returns the public expiry error if storage signing fails after the link expi
       clock.mockReturnValue(+expiresAt);
       throw new ApiError('STORAGE_UNAVAILABLE');
     });
-    await expect(service.redeem(created.shareUrl.split('/').pop()!)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
-  } finally { clock.mockRestore(); }
+    await expect(service.redeem(created.shareUrl.split('/').pop()!)).rejects.toEqual(
+      code('SHARE_LINK_INVALID_OR_EXPIRED'),
+    );
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it('paginates only owner trash with its own cursor scope and filters by retention', async () => {
@@ -176,9 +242,11 @@ it('paginates only owner trash with its own cursor scope and filters by retentio
   const query = { cursor: page.nextCursor };
   expect(new TrashListQueryPipe().transform(query).cursor?.id).toBe(fileId);
   expect(() => new FileListQueryPipe().transform(query)).toThrow(code('CURSOR_INVALID'));
-  expect(f.tx.fileObject.findMany).toHaveBeenCalledWith(expect.objectContaining({
-    where: { ownerId: owner, status: 'SOFT_DELETED', purgeAfter: { gt: expect.any(Date) } },
-  }));
+  expect(f.tx.fileObject.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { ownerId: owner, status: 'SOFT_DELETED', purgeAfter: { gt: expect.any(Date) } },
+    }),
+  );
 });
 
 it('rejects normalized and non-ISO share dates', () => {

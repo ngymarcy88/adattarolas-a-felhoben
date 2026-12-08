@@ -10,8 +10,14 @@ import { FileIdPipe } from './upload-confirm.guard';
 type OwnerRequest = AuthenticatedRequest & { requestId?: string };
 
 export function shareExpiry(value: unknown): Date {
-  if (!value || typeof value !== 'object' || Object.keys(value).length !== 1 || !('expiresAt' in value) ||
-      typeof value.expiresAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value.expiresAt)) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Object.keys(value).length !== 1 ||
+    !('expiresAt' in value) ||
+    typeof value.expiresAt !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value.expiresAt)
+  ) {
     throw new ApiError('VALIDATION_ERROR');
   }
   const date = new Date(value.expiresAt);
@@ -29,7 +35,9 @@ export class FileLifecycleController {
   @Get('storage/usage')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionGuard, FileListGuard)
-  usage(@Req() req: OwnerRequest) { return this.files.usage(req.user.id); }
+  usage(@Req() req: OwnerRequest) {
+    return this.files.usage(req.user.id);
+  }
 
   @Get('files/trash')
   @Header('Cache-Control', 'no-store')
@@ -65,5 +73,7 @@ export class FileLifecycleController {
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
   @UseGuards(PublicShareGuard)
-  redeem(@Param('token') token: string) { return this.files.redeem(token); }
+  redeem(@Param('token') token: string) {
+    return this.files.redeem(token);
+  }
 }

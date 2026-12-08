@@ -1,5 +1,10 @@
 export const supportedMimeTypes = [
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/webm',
 ] as const;
 
 export type AllowedMimeType = (typeof supportedMimeTypes)[number];

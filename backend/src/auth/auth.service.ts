@@ -8,7 +8,12 @@ import { PasswordService } from './password.service';
 import { RegisterDto } from './register.dto';
 import { LoginDto } from './login.dto';
 
-export interface PublicUser { id: string; email: string; displayName: string; createdAt: string }
+export interface PublicUser {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
 const publicSelect = { id: true, email: true, displayName: true, createdAt: true } as const;
 // A valid fixed-cost record forces a real scrypt comparison for absent users.
 // It is synthetic, not an account credential; absence always fails afterwards.
@@ -23,14 +28,26 @@ function isEmailConflict(error: unknown): boolean {
   if (Array.isArray(target) && target.length === 1 && target[0] === 'email') return true;
   // Prisma 7's pg adapter preserves its structured driver cause instead of
   // always populating the older meta.target field. Never parse error messages.
-  const cause = (error.meta?.driverAdapterError as { cause?: {
-    kind?: string; table?: string; constraint?: { index?: string; fields?: string[] };
-  } } | undefined)?.cause;
+  const cause = (
+    error.meta?.driverAdapterError as
+      | {
+          cause?: {
+            kind?: string;
+            table?: string;
+            constraint?: { index?: string; fields?: string[] };
+          };
+        }
+      | undefined
+  )?.cause;
   const fields = cause?.constraint?.fields;
-  return cause?.kind === 'UniqueConstraintViolation' &&
+  return (
+    cause?.kind === 'UniqueConstraintViolation' &&
     (cause.constraint?.index === 'User_email_key' ||
       ((cause.table === 'User' || error.meta?.modelName === 'User') &&
-        Array.isArray(fields) && fields.length === 1 && fields[0] === 'email'));
+        Array.isArray(fields) &&
+        fields.length === 1 &&
+        fields[0] === 'email'))
+  );
 }
 
 @Injectable()
@@ -76,7 +93,8 @@ export class AuthService {
     this.credentialOperationInProgress = true;
     try {
       const user = await this.prisma.user.findUnique({
-        where: { email: input.email }, select: { ...publicSelect, passwordHash: true },
+        where: { email: input.email },
+        select: { ...publicSelect, passwordHash: true },
       });
       const matches = await this.passwords.verify(input.password, user?.passwordHash ?? DUMMY_HASH);
       if (!user || !matches) throw new ApiError('INVALID_CREDENTIALS');
@@ -99,5 +117,4 @@ export class AuthService {
       throw new ApiError('SERVICE_UNAVAILABLE');
     }
   }
-
 }

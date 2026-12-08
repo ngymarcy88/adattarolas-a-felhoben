@@ -15,7 +15,12 @@ export class SessionService {
   constructor(private readonly config: ConfigService) {}
 
   private options(): CookieOptions {
-    return { httpOnly: true, sameSite: 'lax', secure: this.config.getOrThrow<AppConfig>('app').environment === 'production', path: '/api/v1' };
+    return {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this.config.getOrThrow<AppConfig>('app').environment === 'production',
+      path: '/api/v1',
+    };
   }
 
   issue(response: Response, userId: string): void {
@@ -23,10 +28,16 @@ export class SessionService {
     try {
       if (!uuid.test(userId)) throw new Error('Invalid subject');
       const token = jwt.sign({}, config.jwtSecret, {
-        algorithm: 'HS256', subject: userId, issuer: ISSUER, audience: AUDIENCE, expiresIn: config.jwtTtlSeconds,
+        algorithm: 'HS256',
+        subject: userId,
+        issuer: ISSUER,
+        audience: AUDIENCE,
+        expiresIn: config.jwtTtlSeconds,
       });
       response.cookie(AUTH_COOKIE, token, { ...this.options(), maxAge: config.jwtTtlSeconds * 1000 });
-    } catch { throw new ApiError('SERVICE_UNAVAILABLE'); }
+    } catch {
+      throw new ApiError('SERVICE_UNAVAILABLE');
+    }
   }
 
   clear(response: Response): void {
@@ -34,9 +45,14 @@ export class SessionService {
   }
 
   subject(cookieHeader: string | undefined): string {
-    const fail = (): never => { throw new ApiError('AUTH_REQUIRED'); };
+    const fail = (): never => {
+      throw new ApiError('AUTH_REQUIRED');
+    };
     if (!cookieHeader || cookieHeader.length > 8192) return fail();
-    const values = cookieHeader.split(';').map((part) => part.trim()).filter((part) => part.startsWith(`${AUTH_COOKIE}=`));
+    const values = cookieHeader
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part.startsWith(`${AUTH_COOKIE}=`));
     if (values.length !== 1) return fail();
     const token = values[0].slice(AUTH_COOKIE.length + 1);
     if (!token || token.length > 4096) return fail();
@@ -44,11 +60,21 @@ export class SessionService {
     try {
       const claims = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'], issuer: ISSUER, audience: AUDIENCE });
       const now = Math.floor(Date.now() / 1000);
-      if (typeof claims === 'string' || typeof claims.sub !== 'string' || !uuid.test(claims.sub) ||
-          !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
-          claims.iat! > now || claims.exp! <= now || claims.exp! <= claims.iat! ||
-          claims.exp! - claims.iat! > config.jwtTtlSeconds) return fail();
+      if (
+        typeof claims === 'string' ||
+        typeof claims.sub !== 'string' ||
+        !uuid.test(claims.sub) ||
+        !Number.isSafeInteger(claims.iat) ||
+        !Number.isSafeInteger(claims.exp) ||
+        claims.iat! > now ||
+        claims.exp! <= now ||
+        claims.exp! <= claims.iat! ||
+        claims.exp! - claims.iat! > config.jwtTtlSeconds
+      )
+        return fail();
       return claims.sub;
-    } catch { return fail(); }
+    } catch {
+      return fail();
+    }
   }
 }

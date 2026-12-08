@@ -6,7 +6,8 @@ export type RasterFormat = 'jpeg' | 'png' | 'webp' | 'gif';
 /** Synthetic bytes only; no network, personal images or committed binary fixtures. */
 export async function solidImage(format: RasterFormat, width = 32, height = 16): Promise<Buffer> {
   return sharp({ create: { width, height, channels: 4, background: { r: 220, g: 30, b: 10, alpha: 0.5 } } })
-    .toFormat(format).toBuffer();
+    .toFormat(format)
+    .toBuffer();
 }
 
 export async function animatedImage(format: 'gif' | 'webp'): Promise<Buffer> {
@@ -23,7 +24,8 @@ export async function animatedImage(format: 'gif' | 'webp'): Promise<Buffer> {
     second[index + 2] = 255;
   }
   return sharp(Buffer.concat([frame, second]), { raw: { width, height: height * 2, channels: 4, pageHeight: height } })
-    .toFormat(format, { loop: 0, delay: [100, 100] }).toBuffer();
+    .toFormat(format, { loop: 0, delay: [100, 100] })
+    .toBuffer();
 }
 
 function chunk(type: string, bytes: Buffer): Buffer {
@@ -48,7 +50,12 @@ const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 export function oversizedPngHeader(width: number, height: number): Buffer {
   // A CRC-correct bounded header. No large raster is allocated or decoded.
-  return Buffer.concat([pngSignature, pngHeader(width, height), chunk('IDAT', deflateSync(Buffer.from([0, 255, 0, 0, 255]))), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([
+    pngSignature,
+    pngHeader(width, height),
+    chunk('IDAT', deflateSync(Buffer.from([0, 255, 0, 0, 255]))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 export function animatedPng(separateDefault = false): Buffer {
@@ -63,33 +70,40 @@ export function animatedPng(separateDefault = false): Buffer {
     bytes.writeUInt16BE(10, 22);
     return chunk('fcTL', bytes);
   };
-  const frame = (red: number, blue: number) => deflateSync(Buffer.from([
-    0, red, 0, blue, 255, red, 0, blue, 255,
-    0, red, 0, blue, 255, red, 0, blue, 255,
-  ]));
+  const frame = (red: number, blue: number) =>
+    deflateSync(Buffer.from([0, red, 0, blue, 255, red, 0, blue, 255, 0, red, 0, blue, 255, red, 0, blue, 255]));
   const sequence = Buffer.alloc(4);
   sequence.writeUInt32BE(separateDefault ? 1 : 2);
   if (separateDefault) {
     return Buffer.concat([
-      pngSignature, pngHeader(2, 2), chunk('acTL', control), chunk('IDAT', frame(255, 0)),
-      frameControl(0), chunk('fdAT', Buffer.concat([sequence, frame(0, 255)])), chunk('IEND', Buffer.alloc(0)),
+      pngSignature,
+      pngHeader(2, 2),
+      chunk('acTL', control),
+      chunk('IDAT', frame(255, 0)),
+      frameControl(0),
+      chunk('fdAT', Buffer.concat([sequence, frame(0, 255)])),
+      chunk('IEND', Buffer.alloc(0)),
     ]);
   }
   return Buffer.concat([
-    pngSignature, pngHeader(2, 2), chunk('acTL', control), frameControl(0),
-    chunk('IDAT', frame(255, 0)), frameControl(1),
-    chunk('fdAT', Buffer.concat([sequence, frame(0, 255)])), chunk('IEND', Buffer.alloc(0)),
+    pngSignature,
+    pngHeader(2, 2),
+    chunk('acTL', control),
+    frameControl(0),
+    chunk('IDAT', frame(255, 0)),
+    frameControl(1),
+    chunk('fdAT', Buffer.concat([sequence, frame(0, 255)])),
+    chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 
 export async function orientedImage(orientation: 2 | 6): Promise<Buffer> {
   // Three unequal colour regions reveal mirroring as well as rotation.
-  const pixels = Buffer.from([
-    255, 0, 0, 255, 0, 0, 0, 0, 255,
-    0, 255, 0, 255, 255, 0, 255, 255, 0,
-  ]);
+  const pixels = Buffer.from([255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 255, 0, 255, 255, 0, 255, 255, 0]);
   return sharp(pixels, { raw: { width: 3, height: 2, channels: 3 } })
-    .png().withMetadata({ orientation }).toBuffer();
+    .png()
+    .withMetadata({ orientation })
+    .toBuffer();
 }
 
 export async function metadataImage(): Promise<Buffer> {
@@ -97,6 +111,8 @@ export async function metadataImage(): Promise<Buffer> {
     .jpeg()
     .withExif({ IFD0: { Artist: 'Synthetic fixture' }, IFD2: { DateTimeOriginal: '2026:01:01 12:00:00' } })
     .withIccProfile('srgb')
-    .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" /></rdf:RDF></x:xmpmeta>')
+    .withXmp(
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" /></rdf:RDF></x:xmpmeta>',
+    )
     .toBuffer();
 }

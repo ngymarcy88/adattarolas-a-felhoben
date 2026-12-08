@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { ThumbnailProcessor } from '../src/processing/thumbnail-processor';
-import { animatedImage, animatedPng, metadataImage, orientedImage, oversizedPngHeader, solidImage } from './helpers/thumbnail-fixture';
+import {
+  animatedImage,
+  animatedPng,
+  metadataImage,
+  orientedImage,
+  oversizedPngHeader,
+  solidImage,
+} from './helpers/thumbnail-fixture';
 
 jest.setTimeout(30000);
 
@@ -34,33 +41,38 @@ describe('ThumbnailProcessor isolated raster processing', () => {
   it('keeps processor identity, limits and the MIME allowlist immutable at runtime', () => {
     const instance = new ThumbnailProcessor();
     for (const key of ['key', 'version', 'outputKind', 'implementationFingerprint'] as const) {
-      expect(() => { (instance as unknown as Record<string, unknown>)[key] = 'mutated'; }).toThrow();
+      expect(() => {
+        (instance as unknown as Record<string, unknown>)[key] = 'mutated';
+      }).toThrow();
     }
     expect(Object.isFrozen(instance.limits)).toBe(true);
     expect(Object.isFrozen(instance.supportedMimeTypes)).toBe(true);
   });
 
-  it.each(['jpeg', 'png', 'webp', 'gif'] as const)('produces an independently decodable bounded WebP from %s', async (format) => {
-    const input = await solidImage(format);
-    const before = Buffer.from(input);
-    const result = await processor.process(input, `image/${format}`);
-    expect(result.kind).toBe('artifact');
-    expect(result.mimeType).toBe('image/webp');
-    expect(result.bytes).toBeInstanceOf(Uint8Array);
-    expect(result.sizeBytes).toBe(result.bytes.byteLength);
-    expect(result.sizeBytes).toBeLessThanOrEqual(512 * 1024);
-    expect(result.sha256).toBe(digest(result.bytes));
-    expect(result.implementationFingerprint).toBe(processor.implementationFingerprint);
-    expect(result.selectedFrame).toBe(0);
-    const metadata = await sharp(Buffer.from(result.bytes)).metadata();
-    expect(metadata.format).toBe('webp');
-    expect(metadata.width).toBe(32);
-    expect(metadata.height).toBe(16);
-    expect(result.width).toBe(metadata.width);
-    expect(result.height).toBe(metadata.height);
-    expect(metadata.pages ?? 1).toBe(1);
-    expect(input).toEqual(before);
-  });
+  it.each(['jpeg', 'png', 'webp', 'gif'] as const)(
+    'produces an independently decodable bounded WebP from %s',
+    async (format) => {
+      const input = await solidImage(format);
+      const before = Buffer.from(input);
+      const result = await processor.process(input, `image/${format}`);
+      expect(result.kind).toBe('artifact');
+      expect(result.mimeType).toBe('image/webp');
+      expect(result.bytes).toBeInstanceOf(Uint8Array);
+      expect(result.sizeBytes).toBe(result.bytes.byteLength);
+      expect(result.sizeBytes).toBeLessThanOrEqual(512 * 1024);
+      expect(result.sha256).toBe(digest(result.bytes));
+      expect(result.implementationFingerprint).toBe(processor.implementationFingerprint);
+      expect(result.selectedFrame).toBe(0);
+      const metadata = await sharp(Buffer.from(result.bytes)).metadata();
+      expect(metadata.format).toBe('webp');
+      expect(metadata.width).toBe(32);
+      expect(metadata.height).toBe(16);
+      expect(result.width).toBe(metadata.width);
+      expect(result.height).toBe(metadata.height);
+      expect(metadata.pages ?? 1).toBe(1);
+      expect(input).toEqual(before);
+    },
+  );
 
   it('fits a large landscape within 512 pixels without changing its aspect ratio', async () => {
     const result = await processor.process(await solidImage('png', 1200, 600), 'image/png');
@@ -157,12 +169,19 @@ describe('ThumbnailProcessor isolated raster processing', () => {
 });
 
 describe('ThumbnailProcessor rejection boundaries', () => {
-  it.each(['image/svg+xml', 'image/tiff', 'text/plain', 'video/mp4', '', 'IMAGE/PNG'])('rejects unsupported declared MIME %s', async (mime) => {
-    await expect(processor.process(await solidImage('png'), mime)).rejects.toEqual(errorCode('PROCESSOR_INPUT_UNSUPPORTED'));
-  });
+  it.each(['image/svg+xml', 'image/tiff', 'text/plain', 'video/mp4', '', 'IMAGE/PNG'])(
+    'rejects unsupported declared MIME %s',
+    async (mime) => {
+      await expect(processor.process(await solidImage('png'), mime)).rejects.toEqual(
+        errorCode('PROCESSOR_INPUT_UNSUPPORTED'),
+      );
+    },
+  );
 
   it('rejects supported magic with a mismatching declared MIME', async () => {
-    await expect(processor.process(await solidImage('png'), 'image/jpeg')).rejects.toEqual(errorCode('PROCESSOR_INPUT_INVALID'));
+    await expect(processor.process(await solidImage('png'), 'image/jpeg')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_INVALID'),
+    );
   });
 
   it.each([
@@ -173,25 +192,46 @@ describe('ThumbnailProcessor rejection boundaries', () => {
     await expect(processor.process(input, 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_UNSUPPORTED'));
   });
 
-  it.each([Buffer.alloc(0), null, undefined, 'https://example.test/image.png', '/tmp/private-file.png', { length: 20 }, new ArrayBuffer(16)])('rejects empty or non-byte input without reading a path or URL', async (input) => {
-    await expect(processor.process(input as Uint8Array, 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_INVALID'));
+  it.each([
+    Buffer.alloc(0),
+    null,
+    undefined,
+    'https://example.test/image.png',
+    '/tmp/private-file.png',
+    { length: 20 },
+    new ArrayBuffer(16),
+  ])('rejects empty or non-byte input without reading a path or URL', async (input) => {
+    await expect(processor.process(input as Uint8Array, 'image/png')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_INVALID'),
+    );
   });
 
   it('rejects input exceeding 32 MiB before decoding', async () => {
-    await expect(processor.process(Buffer.alloc(32 * 1024 * 1024 + 1), 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_LIMIT'));
+    await expect(processor.process(Buffer.alloc(32 * 1024 * 1024 + 1), 'image/png')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_LIMIT'),
+    );
   });
 
-  it.each([[20001, 1], [10000, 5000]])('rejects a bounded PNG header claiming %s×%s pixels', async (width, height) => {
-    await expect(processor.process(oversizedPngHeader(width, height), 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_LIMIT'));
+  it.each([
+    [20001, 1],
+    [10000, 5000],
+  ])('rejects a bounded PNG header claiming %s×%s pixels', async (width, height) => {
+    await expect(processor.process(oversizedPngHeader(width, height), 'image/png')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_LIMIT'),
+    );
   });
 
   it('rejects APNG whose default poster differs from animation frame zero', async () => {
-    await expect(processor.process(animatedPng(true), 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_UNSUPPORTED'));
+    await expect(processor.process(animatedPng(true), 'image/png')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_UNSUPPORTED'),
+    );
   });
 
   it('rejects a truncated image with recognizable magic', async () => {
     const input = await solidImage('png', 64, 64);
-    await expect(processor.process(input.subarray(0, 40), 'image/png')).rejects.toEqual(errorCode('PROCESSOR_INPUT_INVALID'));
+    await expect(processor.process(input.subarray(0, 40), 'image/png')).rejects.toEqual(
+      errorCode('PROCESSOR_INPUT_INVALID'),
+    );
   });
 
   it('rejects corrupted payload after an otherwise recognizable PNG header', async () => {
@@ -204,6 +244,8 @@ describe('ThumbnailProcessor rejection boundaries', () => {
   it('honours a pre-aborted signal without processing the image', async () => {
     const controller = new AbortController();
     controller.abort();
-    await expect(processor.process(await solidImage('png'), 'image/png', controller.signal)).rejects.toEqual(errorCode('PROCESSOR_ABORTED'));
+    await expect(processor.process(await solidImage('png'), 'image/png', controller.signal)).rejects.toEqual(
+      errorCode('PROCESSOR_ABORTED'),
+    );
   });
 });
