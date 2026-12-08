@@ -15,6 +15,8 @@
     "infra:up": "docker compose up -d --build --wait postgres minio && docker compose run --build --rm minio-init",
     "infra:down": "docker compose down",
     "infra:status": "docker compose ps -a",
+    "audit:production": "npm audit --package-lock-only --omit=dev --audit-level=none",
+    "audit:dependencies": "npm audit --package-lock-only --audit-level=high",
     "db:generate": "npm run prisma:generate --workspace backend",
     "db:validate": "npm run prisma:validate --workspace backend",
     "db:migrate": "npm run prisma:deploy --workspace backend",
@@ -31,6 +33,11 @@
     "lint": "eslint \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs",
     "format:check": "prettier --check \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs",
     "format": "prettier --write \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs"
+  },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.1"
+    }
   },
   "devDependencies": {
     "@uppy/aws-s3": "6.3.0",

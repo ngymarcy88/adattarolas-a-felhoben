@@ -124,6 +124,10 @@ A gyökérből futtasd az `npm run lint` és az `npm run format:check` parancsot
 
 A GitHub Actions ugyanezeket a parancsokat futtatja, külön **Lint** és **Format check** jobban.
 
+## Függőségi audit
+
+Helyben az `npm run audit:production` mutatja a produkciós függőségeket, az `npm run audit:dependencies` pedig a teljes lockfile-t ellenőrzi. Az utóbbi magas vagy kritikus találatnál hibát ad. A két jelentés a GitHub Actions **Dependency audit** jobjában is elérhető. [Audit és javítási dokumentáció](docs/05_security_ops/privacy_licensing.md#függőségi-audit-a-ci-ban)
+
 ## Hibaelhárítás
 
 - **Docker daemon nem érhető el:** indítsd el Docker Desktopot; WSL-ben ellenőrizd a disztribúció Docker-integrációját és a `docker version` Server részét.
