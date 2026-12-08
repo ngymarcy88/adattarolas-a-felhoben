@@ -89,12 +89,14 @@ npm run db:migrate
 
 Ezután két külön terminálban: `npm run dev:backend` és `npm run dev:frontend`. A hoston futó backendhez az `.env` `BACKEND_HOST=127.0.0.1`, `DATABASE_URL` és `S3_ENDPOINT` lokális hostcímei használatosak. A meglévő `infra:*` npm-parancsok infrastruktúra-segédek; az elsődleges teljes indítás a fenti közvetlen Compose-parancs.
 
-## Build, typecheck és unit tesztek
+## Helyi ellenőrzések és build
 
 ```bash
 npm ci
 npm run db:validate
 npm run typecheck
+npm run lint
+npm run format:check
 npm test
 npm run build
 ```
@@ -105,14 +107,16 @@ A build és typecheck először generálja a Prisma Clientet. A tesztek izolált
 
 ## Automatikus tesztek és build (GitHub Actions)
 
-A [Tests workflow](.github/workflows/tests.yml) a `main` ágra nyitott pull requesteken, a `main` pushainál és kézi indításkor fut. A két job az `.nvmrc` szerinti Node-verziót és a gyökérbeli lockfile-t használja az `npm ci` telepítéshez.
+A [Tests workflow](.github/workflows/tests.yml) a `main` ágra nyitott pull requesteken, a `main` pushainál és kézi indításkor fut. A jobok az `.nvmrc` szerinti Node-verziót és a gyökérbeli lockfile-t használja az `npm ci` telepítéshez.
 
 - **Unit tests**. Prisma Client generálás és az `npm test` futtatása.
 - **Backend and frontend build**. A gyökérbeli `npm run build` generálja a Prisma Clientet, majd felépíti mindkét workspace-t.
 
-Mindkét állapot külön látható a pull request Checks fülén. A Prisma-generálás szintetikus `DATABASE_URL` értékkel fut, adatbázis-kapcsolat nélkül. Új commit megszakítja az azonos PR korábbi futását. A kötelező merge-kapuhoz külön GitHub branch protection/ruleset beállítás szükséges.
+A teszt és a build státusza külön látható a pull request Checks fülén. A Prisma-generálás szintetikus `DATABASE_URL` értékkel fut, adatbázis-kapcsolat nélkül. Új commit megszakítja az azonos PR korábbi futását. A kötelező merge-kapuhoz külön GitHub branch protection/ruleset beállítás szükséges.
 
 A sikeres build után a GitHub Actions futás **Artifacts** részében 30 napig letölthető a `cloudvault-build-<commit-sha>-<futási-kísérlet>` csomag. A ZIP a `backend/dist/` és a `frontend/dist/` kimenetét, valamint a `BUILD_COMMIT.txt` fájlt tartalmazza. Pull request esetén az azonosító a GitHub által összeállított és ténylegesen buildelt merge commit SHA-ja. A futtatási környezetet a fenti Docker Compose Quickstart állítja össze.
+
+A `062c8c8` commiton a build, az egységteszt, a lint és a formátum-ellenőrzés sikeres volt. Az ellenőrzött csomag belső SHA-ja egyezik a `main` commitjával. [Ellenőrzött CI-futás](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/48036682856) · [Buildcsomag](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/48036682856/artifacts/16155423648) · [Kiadás és visszaállítás](docs/06_release/README.md)
 
 ## Lint és formátum
 
