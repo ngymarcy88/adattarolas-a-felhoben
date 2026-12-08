@@ -31,10 +31,12 @@ describe('Metadata gallery templates (isolated SSR, not browser evidence)', () =
     gallery.state.loaded = true;
     const html = await render();
     expect(html).toContain('Még nincs feltöltött fájlod.');
-    expect(html).toMatch(/<button type="button"(?![^>]*\bdisabled(?:\s|=|>))[^>]*>Fájlok kiválasztása<\/button>/);
+    expect(html).toMatch(/<button type="button"(?![^>]*\bdisabled(?:\s|=|>))[^>]*>\s*Fájlok kiválasztása\s*<\/button>/);
     expect(html).not.toContain('href="#upload-title"');
     expect(html).not.toContain('További fájlok</button>');
-    expect(await render(false, true)).toMatch(/<button type="button" disabled[^>]*>Fájlok kiválasztása<\/button>/);
+    expect(await render(false, true)).toMatch(
+      /<button type="button" disabled[^>]*>\s*Fájlok kiválasztása\s*<\/button>/,
+    );
   });
   it('renders filename/size/date cards with escaped text, no image or preview requests', async () => {
     const gallery = setup();
@@ -57,7 +59,7 @@ describe('Metadata gallery templates (isolated SSR, not browser evidence)', () =
     const html = await render();
     expect(html).toContain('photo-1.jpg');
     expect(html).toContain('További fájlok betöltése…');
-    expect(html).toMatch(/disabled[^>]*>További fájlok<\/button>/);
+    expect(html).toMatch(/disabled[^>]*>\s*További fájlok\s*<\/button>/);
   });
   it('shows safe retry feedback beside retained cards on a pagination failure', async () => {
     const gallery = setup();
@@ -82,8 +84,8 @@ describe('Metadata gallery templates (isolated SSR, not browser evidence)', () =
     gallery.state.retryAt = Date.now() + 30000;
     const html = await render();
     expect(html).toContain('30 mp');
-    expect(html).toMatch(/disabled[^>]*>Újrapróbálás/);
+    expect(html).toMatch(/disabled[^>]*>\s*Újrapróbálás/);
     gallery.state.retryAt = 0;
-    expect(await render(true)).toMatch(/disabled[^>]*>Lista frissítése/);
+    expect(await render(true)).toMatch(/disabled[^>]*>\s*Lista frissítése/);
   });
 });

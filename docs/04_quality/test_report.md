@@ -6,6 +6,8 @@ Az ESLint ajánlott TypeScript-szabályai, a Vue alapvető szabályai és a kül
 
 A Prettier 187 meglévő fájlban jelzett eltérést. A célzott lintjavítások után a formázó 186 fájlt módosított egy külön commitban. A helyi és CI parancs ugyanaz. A generált Prisma-kód és a buildkimenet kívül esik az ellenőrzés hatókörén.
 
+Az első CI-futás hat fájlhoz második Prettier-futtatást igényelt, továbbá négy sablonteszt elbukott a megengedett HTML-szóközök változása miatt. A formázás stabilizálása külön commitban szerepel. A sablontesztek továbbra is ellenőrzik a gombok feliratát és letiltott állapotát.
+
 ## Grafikus kvótasáv lassított feltöltés közben – 2026-12-08
 
 **Környezet.** A `6ff6d2a` alapverzió a kvótasáv helyi módosításaival, újjáépített frontenddel, helyi Docker Compose alatt futott. A headless Chrome 158.0.8127.108 egy új szintetikus fiókból, a fiókoldalon töltötte fel a 3 968 190 bájtos `resume.png` mintafájlt. A Chrome feltöltési korlátja 196 608 bájt/s, a beállított késleltetés 30 ms volt. A próba összevetette a kvóta API válaszait, a panel számlálóit, valamint a sáv szakaszainak beállított és renderelt szélességét.

@@ -91,7 +91,7 @@ describe('Image/card/native modal SSR templates', () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain('Képhiba.');
     expect(html).toContain('30 mp');
-    expect(html).toMatch(/disabled[^>]*>Kiskép újrapróbálása/);
+    expect(html).toMatch(/disabled[^>]*>\s*Kiskép újrapróbálása/);
     expect(html).not.toContain('<img');
   });
   it('renders a labelled modal dialog with autofocus close and Escape guidance', async () => {
