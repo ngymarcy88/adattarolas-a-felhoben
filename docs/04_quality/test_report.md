@@ -1,5 +1,17 @@
 # Test report
 
+## Grafikus kvótasáv lassított feltöltés közben – 2026-12-08
+
+**Környezet.** A `6ff6d2a` alapverzió a kvótasáv helyi módosításaival, újjáépített frontenddel, helyi Docker Compose alatt futott. A headless Chrome 158.0.8127.108 egy új szintetikus fiókból, a fiókoldalon töltötte fel a 3 968 190 bájtos `resume.png` mintafájlt. A Chrome feltöltési korlátja 196 608 bájt/s, a beállított késleltetés 30 ms volt. A próba összevetette a kvóta API válaszait, a panel számlálóit, valamint a sáv szakaszainak beállított és renderelt szélességét.
+
+| Állapot | Használt (bájt) | Foglalt (bájt) | Teljes kvóta (bájt) | Böngészős eredmény |
+|---|---:|---:|---:|---|
+| Kezdés előtt | 0 | 0 | 1 073 741 824 | **PASS.** A teljes sáv szabad helyet jelzett. |
+| Feltöltés közben | 0 | 3 968 190 | 1 073 741 824 | **PASS.** A sikerjelzés előtt megjelent a 0,369566%-os foglalt szakasz, 566 képpontos sávon ténylegesen 2,08 képpont szélességgel. |
+| Sikeres véglegesítés után | 3 968 190 | 0 | 1 073 741 824 | **PASS.** A foglalt szakasz eltűnt, a használt szakasz ugyanekkora lett. Az elszámolt eredeti mérete egyezett a bemenettel. |
+
+A böngésző egy sikeres tus `PATCH` választ (HTTP 204) rögzített. A véglegesítés utáni sor a kiskép külön tárhelyterhelése előtti API-választ mutatja. A frontend 484 tesztje, típusellenőrzése és produkciós buildje sikeres. Ez helyi technikai próba. A független felhasználói próba eredménye külön rögzítendő.
+
 ## MP4 és WebM eredeti előnézet – 2026-12-07
 
 **Környezet.** A `feature/video-preview` ág, helyi Docker Compose, MinIO, PostgreSQL és headless Chrome. A böngésző 128 × 96 képpontos, szintetikus H.264/MP4 és VP8/WebM videókat generált, majd a fiókoldalon indította a feltöltést.
