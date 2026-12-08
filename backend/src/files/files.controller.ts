@@ -17,8 +17,13 @@ import { FilePreviewGuard } from './file-preview.guard';
 
 @Controller('files')
 export class FilesController {
-  constructor(private readonly uploads: UploadInitService, private readonly confirmation: UploadConfirmService,
-    private readonly listing: FileListService, private readonly preview: FilePreviewService, private readonly multipart?: MultipartService) {}
+  constructor(
+    private readonly uploads: UploadInitService,
+    private readonly confirmation: UploadConfirmService,
+    private readonly listing: FileListService,
+    private readonly preview: FilePreviewService,
+    private readonly multipart?: MultipartService,
+  ) {}
   @Get(':fileId/preview-url')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionGuard, FilePreviewGuard)
@@ -40,12 +45,22 @@ export class FilesController {
   @Post(':fileId/confirm')
   @Header('Cache-Control', 'no-store')
   @UseGuards(OriginGuard, SessionGuard, UploadConfirmGuard)
-  async confirm(@Req() request: AuthenticatedRequest & { requestId?: string }, @Param('fileId', FileIdPipe) id: string, @Res() response: Response) {
+  async confirm(
+    @Req() request: AuthenticatedRequest & { requestId?: string },
+    @Param('fileId', FileIdPipe) id: string,
+    @Res() response: Response,
+  ) {
     if (this.multipart) {
       try {
         const handled = await this.multipart.confirmFile(request.user.id, id, request.requestId);
-        if (handled) { if (handled.status === 202) response.setHeader('Retry-After', '2'); return response.status(handled.status).json(handled.body); }
-      } catch (error) { if (error instanceof ApiError && error.code === 'RATE_LIMITED') response.setHeader('Retry-After', '60'); throw error; }
+        if (handled) {
+          if (handled.status === 202) response.setHeader('Retry-After', '2');
+          return response.status(handled.status).json(handled.body);
+        }
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'RATE_LIMITED') response.setHeader('Retry-After', '60');
+        throw error;
+      }
     }
     return response.status(200).json(await this.confirmation.confirm(request.user.id, id, request.requestId));
   }
@@ -53,8 +68,12 @@ export class FilesController {
   @Post('uploads/init')
   @Header('Cache-Control', 'no-store')
   @UseGuards(OriginGuard, SessionGuard, UploadInitGuard)
-  async initiate(@Req() request: AuthenticatedRequest, @Headers('idempotency-key') key: string,
-    @Body(UploadInitValidationPipe) input: UploadInitDto, @Res() response: Response) {
+  async initiate(
+    @Req() request: AuthenticatedRequest,
+    @Headers('idempotency-key') key: string,
+    @Body(UploadInitValidationPipe) input: UploadInitDto,
+    @Res() response: Response,
+  ) {
     const result = await this.uploads.initiate(request.user.id, uploadKey(key), input);
     response.status(result.created ? 201 : 200).json(result.body);
   }

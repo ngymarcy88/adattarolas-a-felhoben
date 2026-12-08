@@ -13,7 +13,8 @@ describe('requestIdMiddleware', () => {
   });
 
   it.each([undefined, '', 'a'.repeat(65), 'bad\r\nheader', 'token=private', ['first', 'second']])(
-    'replaces invalid input %# with a generated ID', (value) => {
+    'replaces invalid input %# with a generated ID',
+    (value) => {
       const request = { headers: { 'x-request-id': value } } as unknown as RequestWithId;
       const response = { setHeader: jest.fn() };
       requestIdMiddleware(request, response as unknown as Response, jest.fn());

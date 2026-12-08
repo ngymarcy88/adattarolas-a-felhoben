@@ -8,8 +8,8 @@ module.exports = function captureTime(exif) {
   if (tiff.length < 8) return null;
   const order = tiff.toString('ascii', 0, 2);
   if (order !== 'II' && order !== 'MM') return null;
-  const u16 = offset => order === 'II' ? tiff.readUInt16LE(offset) : tiff.readUInt16BE(offset);
-  const u32 = offset => order === 'II' ? tiff.readUInt32LE(offset) : tiff.readUInt32BE(offset);
+  const u16 = (offset) => (order === 'II' ? tiff.readUInt16LE(offset) : tiff.readUInt16BE(offset));
+  const u32 = (offset) => (order === 'II' ? tiff.readUInt32LE(offset) : tiff.readUInt32BE(offset));
   if (u16(2) !== 42) return null;
   function entry(ifd, tag) {
     if (ifd < 8 || ifd > tiff.length - 2) return null;

@@ -3,11 +3,16 @@ import type { Request } from 'express';
 import { AuthService, type PublicUser } from './auth.service';
 import { SessionService } from './session.service';
 
-export interface AuthenticatedRequest extends Request { user: PublicUser }
+export interface AuthenticatedRequest extends Request {
+  user: PublicUser;
+}
 
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(private readonly sessions: SessionService, private readonly auth: AuthService) {}
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly auth: AuthService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();

@@ -8,7 +8,9 @@ import { ApiError } from '../common/errors/api-error';
 export class RegistrationGuard extends OriginGuard {
   private readonly attempts = new Map<string, { count: number; expiresAt: number }>();
 
-  constructor(config: ConfigService) { super(config); }
+  constructor(config: ConfigService) {
+    super(config);
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();

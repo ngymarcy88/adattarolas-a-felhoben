@@ -8,7 +8,11 @@ import SharePage from '../pages/SharePage.vue';
 import { authClient, type AuthClient } from '../api/auth';
 import { createSessionGuard, session, type createSessionState } from '../auth/session';
 
-export function createAppRouter(history: RouterHistory, client: AuthClient = authClient, state: ReturnType<typeof createSessionState> = session) {
+export function createAppRouter(
+  history: RouterHistory,
+  client: AuthClient = authClient,
+  state: ReturnType<typeof createSessionState> = session,
+) {
   const router = createRouter({
     history,
     routes: [
