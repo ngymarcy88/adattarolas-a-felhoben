@@ -109,4 +109,4 @@ Alert küszöbérték csak baseline, környezet és false-positive review után 
 - Unit teszt audit/log payload allowlistre.
 - Célzott secret/token/URL minta keresés fixture-ökön és későbbi logmintán.
 - Failure scenario ellenőrzés a runbook szerint.
-- Az 5xx-hibaarány [működő környezetben mért eredménye](../04_quality/test_report.md#api-5xx-hibaarány-működő-környezetben--2026-12-08). A többi metrika és a riasztás futásidejű verifikációja későbbi feladat.
+- Az 5xx-hibaarány [működő környezetben mért eredménye](../04_quality/test_report.md#api-5xx-hibaarány-működő-környezetben--2026-12-08). A három fő API-művelet [p95 mérési eredménye](../04_quality/test_report.md#a-fő-api-műveletek-p95-válaszideje--2026-12-08) külön próbából származik.

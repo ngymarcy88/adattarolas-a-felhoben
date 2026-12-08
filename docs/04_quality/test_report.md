@@ -24,6 +24,20 @@ Az első CI-futás hat fájlhoz második Prettier-futtatást igényelt, tovább�
 
 A metrikasor csak a négy fenti mezőt tartalmazta. Az újrafuttató `verify.ps1` és a redaktált `result.json` a projekt melletti `szakdoga-data/http-error-rate-aa064a9` mappában található. Az érték a mesterségesen előidézett helyi hibaforgalmat jellemzi. [Definíció és mérési határ](../05_security_ops/observability.md#mért-api-hibaarány)
 
+## A fő API-műveletek p95 válaszideje – 2026-12-08
+
+**Verzió és környezet.** A `32d83de` metrikakód helyi Docker Compose-ban, elkülönített backenddel, PostgreSQL 17.9-cel, MinIO-val és tusd-val futott. Négy szintetikus fiókban egy-egy 4 807 bájtos, véglegesített PNG volt. A futtató WSL Node 22.23.2 alól hívta a backendet loopback címen. A lista tartalmát, a kvóta csak olvasható válaszát és az előnézeti jogosultság kiadását ellenőrizte. Az előnézeti URL mögötti objektumot a mérés közben nem töltötte le.
+
+Az első, kétfiókos mérésnél a fájllista és a tárhelyhasználat közös, fiókonkénti kéréskorlátjába ütközött. A rögzített futásban fiókonként és végpontonként 5 bemelegítő és 25 mért kérést indítottunk, a bemelegítést külön naplóablakban. A mérési ablak a 300 sikeres kérés mellett egy anonim listaolvasás 401-es válaszát is tartalmazta. Ez beleszámított a 301 befejezett válaszba, a latency mintaszámot viszont nem emelte.
+
+| API-művelet | Sikeres minta | Backend p95 | 10 000 ms felett |
+|---|---:|---:|---:|
+| Fájllista | 100 | 9 ms | 0 |
+| Tárhelyhasználat | 100 | 8 ms | 0 |
+| Előnézeti jogosultság kiadása | 100 | 27 ms | 0 |
+
+**Eredmény: PASS.** Mindhárom művelet a helyi M-13 célérték (1 000 ms) alatt maradt. A p95 értékek a backend `http_request_latency` eseményeiből származnak. A fájlonkénti azonosító helyett a fix útvonalsablon került a naplóba. A mérési eredmény a helyi, kis adatkészletű próbára érvényes. A futtató `verify.mjs` és a redaktált `result.json` a projekt melletti `szakdoga-data/http-p95-aa064a9` mappában található. [A p95 definíciója](../05_security_ops/observability.md#mért-api-válaszidő-p95)
+
 ## Grafikus kvótasáv lassított feltöltés közben – 2026-12-08
 
 **Környezet.** A `6ff6d2a` alapverzió a kvótasáv helyi módosításaival, újjáépített frontenddel, helyi Docker Compose alatt futott. A headless Chrome 158.0.8127.108 egy új szintetikus fiókból, a fiókoldalon töltötte fel a 3 968 190 bájtos `resume.png` mintafájlt. A Chrome feltöltési korlátja 196 608 bájt/s, a beállított késleltetés 30 ms volt. A próba összevetette a kvóta API válaszait, a panel számlálóit, valamint a sáv szakaszainak beállított és renderelt szélességét.
