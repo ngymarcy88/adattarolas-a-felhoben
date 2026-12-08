@@ -40,6 +40,8 @@ Nincs futó DB/MinIO, valós credential vagy artifact-feltöltés. Az actionök 
 
 A futási link és tényleges eredmény a tesztriportba kerül. A workflow-fájl nem állít automatikusan GitHub required checket: branch protection/ruleset külön beállítás. Integration/e2e/contract tesztek, coverage enforcement, deployment és automatikus merge továbbra is külön engedélyezendő scope.
 
+A 2026. december 8-i bővítés ugyanebben a workflow-ban külön **Backend and frontend build** jobot ad hozzá. Az npm ci után a gyökérbeli npm run build fut, amely a Prisma Client generálását és mindkét workspace buildjét végzi. Az eredmény az egységtesztektől külön jelenik meg a PR ellenőrzései között.
+
 ## Tesztelhetőségi elvek
 
 - Business logic service-ben vagy pure functionben legyen, ne controllerben.
