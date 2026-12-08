@@ -45,7 +45,7 @@ A táblázat minden sora egy megnevezett Jest/Vitest eset. Futtatás a gyökérb
 
 ### Integráció – 6 igazolt korábbi eset
 
-Az I01–I05 ellenőrzéshez verziózott parancs áll rendelkezésre. A tényleges infrastruktúrát használó próbákhoz elkülönített környezet és a hivatkozott előfeltételek tartoznak. Az I06 korábbi futása a riportból visszakövethető, a pontos automata szkript nem része a repónak.
+A táblázat a korábbi és a kiadásjelölti futásokat kapcsolja össze. Az I01 és az I03 sorában feltüntetett régi parancs az akkori verzióra vonatkozik. A jelenlegi futtatás részletei a táblázat alatt találhatók.
 
 | Azonosító | Vizsgált határ és elvárt eredmény | Verzió és meglévő bizonyíték | Ismételhetőség |
 |---|---|---|---|
@@ -73,12 +73,36 @@ Mindegyik próba valódi Chrome/Chromium, futó alkalmazás és helyi Compose ha
 
 A [december 8-i visszaellenőrzésben](test_report.md#hat-böngészős-eset-visszaellenőrzése--2026-12-08) mind a hat eset sikeres volt az `aa064a9` alkalmazáskódon. Az ismétléshez három helyi böngészős futtató és szintetikus minták állnak rendelkezésre.
 
-### Fennmaradó ellenőrzések
+### A kiadásjelölt eseteinek ismétlése
 
-- **Unit:** 18 CI-ban futtatott eset hozzárendelve. Ehhez a küszöbhöz nincs darabszámhiány.
-- **Integráció:** A kiadásjelöltön mind a 6 eset sikeres volt. Háromhoz közvetlenül használható verziózott repóparancs, az I01, I03 és I06 esethez helyi futtató áll rendelkezésre. Ha a konzulens minden esethez repóbeli automata futtatást kér, ezt a három esetet kell rendezni.
-- **E2E/UI:** A kiadásjelöltön mind a 6 eset sikeres volt. Ha a konzulens hat automatikusan újrafuttatható esetet kér, a meglévő forgatókönyvek futtatóit és a bemeneti fájlok előállítását kell a repóban rögzíteni.
-- **SZD II:** a független felhasználói próba eredménye és az esetleges javítások utáni újrateszt külön rögzítendő. [Külső próba](#külső-szd2-felhasználói-próba)
+A [Quickstart](../../README.md#quickstart--teljes-alkalmazás-docker-compose-zal) szerinti külön Compose-projektben indítsd az ellenőrzött alkalmazáscommitot a `docker-compose.tus-poc.yaml` kiegészítéssel. Használj külön köteteket, szintetikus fiókokat és loopback portokat. A tesztkörnyezet `.env` fájljában a frontend, az API, a PostgreSQL és a MinIO címei ehhez a példányhoz tartozzanak. Ellenőrizd a migráció, a bucketinicializálás, a backend és a worker állapotát. A böngészős próbákat és a worker kényszerített leállítását egymás után végezd. Ha a regisztráció vagy a belépés 429-et ad, a következő próbafiók előtt várd ki a válasz `Retry-After` idejét.
+
+- **U01–U18:** A [CI előkészítését](../../README.md#automatikus-tesztek-és-build-github-actions) követve a repó gyökeréből futtasd az `npm test` parancsot. A fenti táblázat név szerint azonosítja a 18 beszámított esetet.
+- **I01:** Az elkülönített PostgreSQL-példányban hozz létre üres próbaadatbázist. A repó első három migrációjának SQL-jét egy ideiglenes Prisma-migrációs könyvtárból alkalmazd, majd helyezz el ismert szintetikus sorokat a régi táblákban, köztük függő feltöltést, foglalást, feldolgozási kísérletet és származtatott objektumot. Rögzítsd a régi mezőértékeket, egészítsd ki a könyvtárat a commit többi migrációjával, és futtasd újra a `prisma migrate deploy` parancsot. Hasonlítsd össze a régi mezőket, ellenőrizd a `migrate status` eredményét és a jelenlegi Prisma-sémához képest üres `migrate diff` kimenetet.
+- **I02:** A tesztpéldány MinIO-végpontjára mutató környezetben futtasd az `npm run storage:verify` parancsot. Az eredeti visszaolvasása és hash-ellenőrzése sikerüljön. A megismételt create-only írás 412-t adjon.
+- **I03:** Új fiókkal indíts egy tus importot ép PNG-vel. A staging lezárását követően ugyanarra a fájlazonosítóra indíts párhuzamosan két hitelesített confirm kérést, majd ismételd a véglegesítést az aktív állapotig. A tesztadatbázisban ellenőrizz egy aktív eredetit, egy confirm-auditot és két külön feldolgozófeladatot. A foglalás legyen nulla, a foglaltból használtba átvezetett eredeti csak egyszer szerepeljen, a kész kiskép bájtjai külön számolódjanak el. [HTTP-szerződés](../03_design/api.md)
+- **I04–I05:** A [mérési futtatás](test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04) előfeltételeivel és szintetikus, tus-méretű PNG-vel futtasd a repó gyökeréből a `node scripts/benchmark-upload-ten.mjs tus interrupted <fixture> <result.json> 10`, majd a `node scripts/benchmark-upload-ten.mjs tus worker-restart <fixture> <result.json> 10` parancsot. Külön eredményfájlokat használj. Az elsőnél ellenőrizd a megőrzött offseteket, az újraküldött bájtokat és az eredeti fájlok egyezését. A másodiknál a leállítás tényét, az új feldolgozási kísérletet, a megmaradt kész kisképet, az egyszeri eredményt és a végső számlálókat.
+- **I06:** Tulajdonosként hozz létre megosztást egy kész fájlra. Külön, kijelentkezett munkamenetben töltsd le, és ellenőrizd a hash-t. Töröld a fájlt, majd állítsd vissza. Mindkét művelet után ellenőrizd, hogy a régi link feloldása 404. Visszaállítás után az új linkkel a letöltés ismét sikerüljön és egyezzen az eredetivel.
+
+A böngészős próbákhoz használd a tesztanyag szintetikus mintáit. A projekt mellett az `external-uat-2026-11-29/test-images` mappában van a `resume.png`, a `no-capture-date.png`, a `with-capture-date.jpg` és a `truncated.png`. A két rövid videóminta a helyi `e2e-media.cjs` futtatóval állítható elő. Kézi ismétléshez használható bármely rövid, böngészőben előzetesen lejátszható H.264/MP4 és VP8/WebM tesztklip, ha az eredetik és a letöltések hashét ugyanazokon a mintákon hasonlítod össze.
+
+| Eset | Lépések | Ellenőrzés és bizonyíték |
+|---|---|---|
+| E01 | Regisztrálj a felületen, lépj be, jelentkezz ki, majd nyisd meg közvetlenül az `/app` oldalt. | A regisztráció és a belépés sikeres. Kijelentkezés után a végső útvonal `/login`. Rögzítsd a státuszkódokat és az útvonalat. |
+| E02 | Nyisd meg a Network panelt bekapcsolt Preserve log opcióval. Lassítsd a felmenő irányt kb. 96 KiB/s-ra, indítsd együtt a két PNG-t, és szüneteltesd a nagyobbat átvitel közben. A kisebb megjelenése után frissítsd az oldalt, nyisd meg az importot, válaszd ki újra a nagyobb eredetit és kattints a folytatásra. | A tus HEAD pozitív, a teljes méretnél kisebb offsetet ad, és a következő adatküldő PATCH ugyanerről indul. A pontos érték futásonként változhat. A két kép egyszer szerepeljen a galériában. |
+| E03 | Töltsd fel egy kötegben a csonka PNG-t, a dátumos JPEG-et és a dátum nélküli PNG-t. Nyisd meg a kártyákat és a képadatokat. | A csonka fájl két feldolgozója külön hibát jelez. A másik két fájl kisképe és eredetije megnyitható, a képadatok a dátumot, illetve annak hiányát mutatják. |
+| E04 | Töltsd fel a két klipet, játszd le a galériából, majd töltsd le az eredetit. Próbálj hibás tartalmú videóbemenetet, illetve ugyanarra a fájlra másik fiókból előnézetet és letöltést kérni. | A lejátszási idő mindkét klipnél elindul, a letöltött és helyi eredetik SHA-256 értékei egyeznek. Rögzítsd a hibás feltöltés 422-es és az idegen hozzáférés 404-es státuszát. |
+| E05 | Várd meg a kis PNG kisképét és képadatát, rögzítsd a tárhelyszámokat, helyezd a Kukába, majd állítsd vissza. Olvasd le a számokat mindkét művelet után. | A fájl a galéria és a Kuka között mozog, a visszaállított kiskép és képadat megjelenik. A használt, foglalt és teljes bájtérték a három állapotban egyezik. |
+| E06 | Új fiókban állíts be kb. 192 KiB/s felmenő sebességet, és indítsd el a `resume.png` feltöltését. Figyeld a Tárhely panelt és a kvótaválaszt az init és a véglegesítés után. | A foglalt szakasz megjelenik, majd ugyanekkora használt szakasz lesz belőle, miközben a foglalás nullára esik. A számlálók egyezzenek az API-val. Az esetleges későbbi kiskép-könyvelést külön kezeld. |
+
+Az I01, I03 és I06 helyi futtatója az `integration-probe.mjs`, `upgrade` és `lifecycle <no-capture-date.png>` módban. A böngészős eseteket az `e2e-account.cjs` (E01, E02, E05), `e2e-media.cjs` (E03, E04) és `e2e-quota.cjs` (E06) futtatja a helyi Playwright/Chrome környezetben. Ezek a `szakdoga-data/integration-aa064a9` mappához és annak helyi portjaihoz tartoznak. Másik gépen a fenti dokumentált lépések követhetők. A jegyzőkönyvbe csak státuszkódot, offsetet, méretet, hash-t és kitakart képernyőképet rögzíts. A nyers hálózati napló tartalmazhat hozzáférést biztosító adatokat.
+
+### Fennmaradó egyeztetések
+
+A v1.2 tesztelési fejezete 30 automata esetet ír le. Az egyik rész a 18/6/6 bontást minimumként, az 5.3.5. fejezet projekthez igazítható ajánlásként fogalmazza meg. A CooSpace SZD II útmutató kritikus folyamatokra, negatív esetekre, ismételhető tesztekre és visszakövethető kézi eredményekre kér bizonyítékot. A megvizsgált témavezetői levelekben nem találtunk megerősítést, hogy az SZD II-nél a v1.2 darabszámai vagy egy repóból futtatható teljes automatizált csomag külön beadási kapu lenne. Ez az értelmezés témavezetői egyeztetésre vár. [Témavezetői és CooSpace-források](../../SKILL.md)
+
+- Ha a témavezető teljes, repóból indítható automata csomagot kér, az I01, I03, I06 és az E01–E06 futtatóját kell hordozhatóvá tenni a tesztmintákkal együtt.
+- A független felhasználói próba eredménye és az esetleges javítások utáni újrateszt külön rögzítendő. [Külső próba](#külső-szd2-felhasználói-próba)
 
 ## Cél és hatókör
 

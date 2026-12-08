@@ -1,5 +1,17 @@
 # Test report
 
+## A kiadásjelölt 30 tesztesetének összesítése – 2026-12-08
+
+**Alkalmazásverzió:** `aa064a9`. Az ismétlés a WSL alatt futó Node 22.23.2/npm 10.9.8 környezetben, valamint elkülönített helyi Docker Compose-projektben, PostgreSQL, MinIO, tusd, worker és Chrome 158.0.8127.108 mellett történt. [Futtatási leírás](test_strategy.md#a-kiadásjelölt-eseteinek-ismétlése)
+
+| Kategória | Igazolt esetek | Az ismétlés bizonyítéka |
+|---|---:|---|
+| Unit | **18/18** | Az U01–U18 része az azonos alkalmazáscommit sikeres main CI-futásának és a helyi `npm test` ismétlésnek. A helyi csomag 1 289 backend-, 484 frontend- és 3 futtatósegéd-tesztje sikeres. [CI-futás](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/48110098877) |
+| Integráció | **6/6** | I01–I06 valós komponensekkel. Nyolc migráció adatvesztés nélkül, a megismételt MinIO-írás 412, párhuzamos confirm után egy audit és egyszeri kvótaátvezetés. A két megszakított átvitel egyenként 98 304 bájtot őrzött meg, újraküldés nélkül. A worker leállása 137-es kódú, a megszakított képadat-feladat második kísérletre egyszer publikált. Törlés és visszaállítás után a régi megosztás 404-et adott. [Esetenkénti riport](#hat-integrációs-eset-visszaellenőrzése--2026-12-08) |
+| E2E/UI | **6/6** | E01–E06 valós Chrome-ban. A folytatás HEAD és PATCH értéke 327 680 bájt. A csonka kép hibái elkülönültek, a két videó letöltött hash-e egyezett, a Kuka megőrizte a kvótát, és 3 968 190 bájt került át a foglalt szakaszból a használtba. [Esetenkénti riport](#hat-böngészős-eset-visszaellenőrzése--2026-12-08) |
+
+A friss kimenetek a helyi `szakdoga-data/integration-aa064a9` mappában `closure-*` néven találhatók. A kvótasáv első próbálkozásánál a szintetikus fiókok gyors egymásutánja 429-es belépési választ okozott. Kivárás után az E06 a saját fiókjával végigfutott. A 30 esetből a 18 unit, továbbá az I02, I04 és I05 a repó meglévő parancsaival ismételhető. Az I01, I03, I06 és az E01–E06 fejlesztői automatizált ismétlése helyi futtatókkal történt, a repóban a dokumentált lépések érhetők el. A független felhasználói próba eredménye és a v1.2 darabszámainak SZD II-es alkalmazása továbbra is nyitott. [Követelményforrások](../../SKILL.md)
+
 ## Hat böngészős eset visszaellenőrzése – 2026-12-08
 
 **Verzió és környezet.** Az `aa064a9` alkalmazáskódot az elkülönített `cloudvault-integration-aa064a9` Docker Compose-projektben, PostgreSQL, MinIO, tusd és a feldolgozó worker mellett ellenőriztük. A próbák Playwrightból vezérelt Google Chrome 158.0.8127.108 böngészővel, szintetikus fiókokkal és fájlokkal futottak.
