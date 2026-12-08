@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { fileLifecycleClient, FileLifecycleError, type StorageUsage } from '../api/file-lifecycle';
+import { calculateQuotaRatios } from '../storage-quota';
 
 const props = defineProps<{ refreshVersion: number; busy: boolean }>();
 const emit = defineEmits<{ unauthorized: [] }>();
@@ -13,10 +14,13 @@ let visible = false;
 let refreshPending = false;
 
 const fields = computed(() => usage.value && [
-  { label: 'Használt', bytes: usage.value.usedStorageBytes },
-  { label: 'Foglalt', bytes: usage.value.reservedStorageBytes },
+  { label: 'Használt', bytes: usage.value.usedStorageBytes, color: 'bg-indigo-700' },
+  { label: 'Foglalt', bytes: usage.value.reservedStorageBytes, color: 'bg-amber-500' },
   { label: 'Teljes kvóta', bytes: usage.value.storageLimitBytes },
 ]);
+const quotaRatios = computed(() =>
+  usage.value && usage.value.storageLimitBytes > 0 ? calculateQuotaRatios(usage.value) : undefined,
+);
 const formatter = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
 function display(bytes: number) {
   if (bytes >= 1024 ** 3) return formatter.format(bytes / 1024 ** 3) + ' GiB';
@@ -64,10 +68,21 @@ onBeforeUnmount(() => {
 <template>
   <section class="mt-6 border-t border-slate-200 pt-5" aria-labelledby="usage-title">
     <h2 id="usage-title" class="font-semibold">Tárhely</h2>
+    <div v-if="quotaRatios" class="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+      <div class="shrink-0 bg-indigo-700" :style="{ width: quotaRatios.used * 100 + '%' }"></div>
+      <div class="shrink-0 bg-amber-500" :style="{ width: quotaRatios.reserved * 100 + '%' }"></div>
+    </div>
     <dl v-if="fields" class="mt-2 grid grid-cols-3 gap-3 text-sm">
       <div v-for="field in fields" :key="field.label">
-        <dt class="text-slate-600">{{ field.label }}</dt>
+        <dt class="text-slate-600">
+          <span v-if="field.color && quotaRatios" class="mr-1 inline-block size-2 rounded-full" :class="field.color" aria-hidden="true"></span>
+          {{ field.label }}
+        </dt>
         <dd class="font-semibold" :title="formatter.format(field.bytes) + ' bájt'">{{ display(field.bytes) }}</dd>
+      </div>
+      <div v-if="usage" class="sr-only">
+        <dt>Szabad tárhely</dt>
+        <dd>{{ display(usage.availableStorageBytes) }}</dd>
       </div>
     </dl>
     <p v-else-if="!error" role="status" class="mt-2 text-sm text-slate-600">Tárhelyadatok betöltése…</p>
