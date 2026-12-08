@@ -116,3 +116,27 @@ A root lockfile pontosan `sharp@0.35.5`-öt rögzít (Apache-2.0), a vizsgált W
 A telepített native csomag README-jének bundled licencei: fribidi/glib/libexif/libheif/librsvg/libvips/pango/proxy-libintl LGPLv3; cairo MPL1.1; aom BSD2+AOM Patent License1.0; highway BSD3, libarchive/libimagequant BSD2; libwebp New BSD; mozjpeg zlib/IJG/BSD3; fontconfig/freetype/libtiff saját BSD-like, libpng saját libpng licence; cgif/expat/harfbuzz/lcms/libffi/libnsgif/libultrahdr/libxml2/pixman MIT; zlib-ng zlib. Pontos notice-ok a telepített csomag README/LICENSE és a [sharp-libvips buildforrás](https://github.com/lovell/sharp-libvips) szerint őrzendők; terjesztett image/natív binary notice-, forrás- és újralinkelési kötelezettségét kiadás előtt ellenőrizni kell. Debian-image runtime és végső terjesztési licenccsomag még nyitott.
 
 A feldolgozás helyi workerben történik. A kisképből a bemeneti metaadatok kimaradnak. A külön képadat-feladat a pixelméret mellett csak az EXIF DateTimeOriginal időpontot tartja meg, időzóna nélkül. A képadatok a saját aktív fájl tulajdonosának jelennek meg. A nyers EXIF, GPS és egyéb tagek nem kerülnek a képadat-eredménybe, az auditba vagy a logba. A letöltött eredeti fájl a saját beágyazott metaadatait is tartalmazza.
+
+
+## Függőségi audit a CI-ban
+
+A [Dependency security workflow](../../.github/workflows/dependency-audit.yml) a main ágra nyitott PR-okon, a main pushainál és kézzel indítva fut. Az npm a gyökérbeli lockfile alapján készíti a két jelentést. Az eredmény és a csomagláncok a GitHub Actions naplójában láthatók.
+
+- Az `npm run audit:production` megmutatja a produkciós függőségek jelentését. A találatok súlyossága ebben a lépésben tájékoztató jellegű.
+- Az `npm run audit:dependencies` a teljes függőségi fát vizsgálja. Bármely magas vagy kritikus találat hibás státuszt ad, a mérsékelt és alacsony találatok megjelennek a jelentésben. A backend Docker image jelenleg a teljes függőségi telepítésből készül, így a fejlesztői függőségek is számítanak.
+
+Az auditálás sikertelensége, például a registry hibája, hibás CI-státuszt ad. A vizsgálat npm-csomagokra terjed ki. A konténer alapimage, az operációs rendszer csomagjai és a MinIO külön vizsgálat tárgyai. [Az npm audit működése](https://docs.npmjs.com/cli/v10/commands/npm-audit/)
+
+### Első vizsgálat – 2026-12-08
+
+Az `ac59f94` lockfile-ja alapján a produkciós jelentés 8 érintett csomagot mutatott (1 mérsékelt, 6 magas, 1 kritikus). A teljes jelentésben 28 érintett csomag volt (21 mérsékelt, 6 magas, 1 kritikus). Egy számolt csomag több advisoryt kaphat, és a közvetítő csomagok is megjelenhetnek.
+
+| Jelzés | Érintettség és javítási út |
+|---|---|
+| `cross-spawn@7.0.6` | A Prisma eszközláncában a `foreground-child` húzza be. A kritikus advisory Windows-folyamatindításhoz kötődik. A projekt dokumentált környezete Linux/WSL. A többi cross-spawn jelzést is figyelembe véve a `7.1.1` fér bele a szülő által megadott tartományba. [Kritikus advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) · [A 7.1.1-es javítás](https://github.com/advisories/GHSA-w3gc-668g-rf8f) |
+| `@nestjs/platform-express@11.2.7` és `multer@2.4.0` | A platformadapter közvetlen függőség, a multer az adapter csomagjában van jelen. Az aktuális feltöltési út az objektumtárolót és a tus szolgáltatást használja. Az npm a platformadapter `11.2.12`-es verzióját ajánlja, amely `multer@2.5.0`-t hoz. Az adapter frissítését a NestJS-csomagokkal együtt kell ellenőrizni. [Multer advisory](https://github.com/advisories/GHSA-q7qp-rjg7-q26m) |
+| `body-parser@2.3.0` | Az Express függősége, a backend HTTP bemenetfeldolgozásához kapcsolódik. A javított `2.4.0` belefér az Express által megadott tartományba. [Body-parser advisory](https://github.com/advisories/GHSA-27r3-jxmh-p828) |
+| `effect@3.20.0`, `@prisma/config` és `prisma` | A Prisma konfigurációs csomagja pontos verzióra rögzíti az Effectet. Az Effect javított verziója `3.22.1`. A vizsgálatkor a legfrissebb Prisma config még `3.20.0`-t rögzített, az npm kényszerített javítása Prisma 6-ra váltást ajánlott. A javítás a Prisma verziókorlátjának feloldását vagy külön tesztelt felülbírálást igényel. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw) |
+| `fast-uri@3.1.8` | A Prisma eszközláncában az Ajv húzza be. A javított `3.1.9` belefér az Ajv megadott tartományába. [Fast-uri advisory](https://github.com/advisories/GHSA-w74x-v6f9-j3xg) |
+
+Az npm jelentése a függőségi érintettséget igazolja. A konkrét sérülékeny működés elérhetőségét az alkalmazásban külön kell ellenőrizni. Ezzel a lockfile-lal a teljes audit helyben 1-es kóddal tért vissza, a produkciós jelentés 0-val.
