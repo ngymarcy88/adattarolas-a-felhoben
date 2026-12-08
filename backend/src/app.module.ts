@@ -5,10 +5,10 @@ import { AppConfigModule } from './config/app-config.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
-import { HttpErrorRate } from './common/middleware/http-error-rate';
+import { HttpMetrics } from './common/middleware/http-metrics';
 
 @Module({
   imports: [AppConfigModule, PrismaModule, HealthModule, AuthModule, StorageModule, FilesModule],
-  providers: [HttpErrorRate],
+  providers: [HttpMetrics],
 })
 export class AppModule {}

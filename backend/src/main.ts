@@ -6,7 +6,7 @@ import { AppModule } from './app.module';
 import type { AppConfig } from './config/app-config';
 import { ApiError } from './common/errors/api-error';
 import { HttpExceptionFilter } from './common/errors/http-exception.filter';
-import { HttpErrorRate } from './common/middleware/http-error-rate';
+import { HttpMetrics } from './common/middleware/http-metrics';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 
 async function bootstrap(): Promise<void> {
@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
   const apiPrefix = 'api/v1';
   app.setGlobalPrefix(apiPrefix);
   app.use(requestIdMiddleware);
-  app.use('/' + apiPrefix, app.get(HttpErrorRate).middleware);
+  app.use('/' + apiPrefix, app.get(HttpMetrics).middleware);
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {

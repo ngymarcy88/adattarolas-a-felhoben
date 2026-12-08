@@ -1,6 +1,6 @@
 # Observability: alap és célállapot
 
-**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. Az API 5xx-hibaaránya mért. Az alábbi további metrikák és az általános requestlog tervezettek.**
+**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. Az API 5xx-hibaaránya és a kiválasztott végpontok p95 válaszideje mért. Az alábbi további metrikák és az általános requestlog tervezettek.**
 
 A tényleges build/unit/kézi ellenőrzési eredmények a [tesztriportban](../04_quality/test_report.md) találhatók; az implementált kód önmagában nem telepítési bizonyíték.
 
@@ -53,12 +53,19 @@ A backend folyamatonként 60 másodperces gyűjtési ablakban számolja a befeje
 
 Az eredmény a backend naplójában `http_request_error_rate` eseményként jelenik meg. A payload az esemény nevét és a három számot tartalmazza. Az üres ablak kimarad. Szabályos leállításkor az utolsó részablak is naplózható, a számlálók folyamat-újraindításkor nulláról indulnak. Több ablak vagy példány hibaarányához a számlálókat kell összeadni, majd újra elosztani. Az egyes ablakok arányainak egyszerű átlaga más eredményt adhat.
 
+## Mért API-válaszidő (p95)
+
+A backend a `GET /api/v1/files`, `GET /api/v1/storage/usage` és `GET /api/v1/files/:fileId/preview-url` 2xx válaszait méri. A mérés monoton órával az API middleware-be érkezéstől a válasz `finish` eseményéig tart. A kliens hálózati ideje, az előnézeti URL mögötti objektum átadása és a sikertelen vagy megszakadt válaszok kívül esnek ezen a mérésen. A sikertelen befejezett válaszok továbbra is szerepelnek a fenti hibaarányban.
+
+Az `http_request_latency` naplóesemény mezői az állandó útvonalsablon (`route`), a mintaszám (`samples`), a p95 (`p95Ms`) és a 10 másodpercnél hosszabb minták száma (`overflowSamples`). A 60 másodperces ablakhoz route-onként egy milliszekundumos, korlátos hisztogram tartozik. A p95 az a legkisebb felső határ, amelyhez az ablak mintáinak legalább 95%-a tartozik. A kerekítés miatt az érték legfeljebb 1 ms-mal nagyobb az adott minta idejénél. Ha a p95 a 10 000 ms feletti tartományba esik, a `p95Ms` értéke `null`, és az esemény az overflow számlálójával jelzi a mérési határ túllépését.
+
+A naplóban útvonalsablon szerepel, fájlazonosító és query string nélkül. A p95 folyamatonként és ablakonként értendő. Külön p95 értékek átlagából nem számítható összesített p95.
+
 ## Tervezett metrikák
 
 | Metrika | Típus | Címkék | Cél |
 |---|---|---|---|
 | `http_requests_total` | counter | route template, method, status class | Forgalom és hibaarány |
-| `http_request_duration_seconds` | histogram | route template, method | Latency |
 | `upload_init_total` | counter | outcome | Init siker/hiba |
 | `upload_confirm_total` | counter | outcome | Confirm, validation és idempotens retry |
 | `pending_uploads_expired` | gauge | nincs user label | Cleanup backlog |

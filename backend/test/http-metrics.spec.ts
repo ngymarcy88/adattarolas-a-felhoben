@@ -1,16 +1,16 @@
 import { Logger } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import type { Request, Response } from 'express';
-import { HttpErrorRate } from '../src/common/middleware/http-error-rate';
+import { HttpMetrics } from '../src/common/middleware/http-metrics';
 
-describe(HttpErrorRate.name, () => {
-  let metrics: HttpErrorRate;
+describe(HttpMetrics.name, () => {
+  let metrics: HttpMetrics;
   let log: jest.SpyInstance;
 
   beforeEach(() => {
     jest.useFakeTimers();
     log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    metrics = new HttpErrorRate();
+    metrics = new HttpMetrics();
     metrics.onModuleInit();
   });
 
@@ -20,7 +20,7 @@ describe(HttpErrorRate.name, () => {
     jest.useRealTimers();
   });
 
-  function track(method = 'GET', path = '/files') {
+  function track(method = 'GET', path = '/auth/me') {
     const response = Object.assign(new EventEmitter(), { statusCode: 200 });
     const next = jest.fn();
     metrics.middleware({ method, path } as Request, response as unknown as Response, next);
@@ -79,5 +79,52 @@ describe(HttpErrorRate.name, () => {
 
     expect(log).toHaveBeenCalledTimes(2);
     expect(result(1)).toMatchObject({ completedRequests: 1, serverErrors: 0, errorRate: 0 });
+  });
+
+  it('uses the 95th ranked successful duration and clears the latency window after reporting', () => {
+    const requests = Array.from({ length: 20 }, () => track('GET', '/files'));
+    jest.advanceTimersByTime(8);
+    requests.slice(0, 19).forEach((request) => request.finish(200));
+    jest.advanceTimersByTime(90);
+    requests[19].finish(200);
+    jest.advanceTimersByTime(60_000 - 98);
+
+    expect(result(1)).toEqual({
+      event: 'http_request_latency',
+      route: '/api/v1/files',
+      samples: 20,
+      p95Ms: 8,
+      overflowSamples: 0,
+    });
+    jest.advanceTimersByTime(60_000);
+    expect(log).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses fixed route templates and excludes failed, unfinished and non-GET traffic from latency', () => {
+    const preview = track('GET', '/FILES/synthetic-file-identifier/preview-url/');
+    const usage = track('GET', '/storage/usage');
+    jest.advanceTimersByTime(3);
+    preview.finish(200);
+    usage.finish(200);
+    track('GET', '/files').finish(401);
+    track('GET', '/files').abort();
+    track('POST', '/files').finish(201);
+    track('GET', '/files/synthetic-file-identifier/download-url').finish(200);
+    jest.advanceTimersByTime(60_000 - 3);
+
+    expect(log).toHaveBeenCalledTimes(3);
+    expect(result(0)).toMatchObject({ completedRequests: 5, serverErrors: 0 });
+    expect(result(1)).toMatchObject({ route: '/api/v1/files/:fileId/preview-url', samples: 1, p95Ms: 3 });
+    expect(result(2)).toMatchObject({ route: '/api/v1/storage/usage', samples: 1, p95Ms: 3 });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('synthetic-file-identifier');
+  });
+
+  it('reports an overflow instead of a misleading number when p95 exceeds the histogram limit', () => {
+    const slow = track('GET', '/storage/usage');
+    jest.advanceTimersByTime(10_001);
+    slow.finish(200);
+    jest.advanceTimersByTime(60_000 - 10_001);
+
+    expect(result(1)).toMatchObject({ samples: 1, p95Ms: null, overflowSamples: 1 });
   });
 });
