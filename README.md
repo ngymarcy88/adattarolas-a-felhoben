@@ -112,6 +112,8 @@ A [Tests workflow](.github/workflows/tests.yml) a `main` ágra nyitott pull requ
 
 Mindkét állapot külön látható a pull request Checks fülén. A Prisma-generálás szintetikus `DATABASE_URL` értékkel fut, adatbázis-kapcsolat nélkül. Új commit megszakítja az azonos PR korábbi futását. A kötelező merge-kapuhoz külön GitHub branch protection/ruleset beállítás szükséges.
 
+A sikeres build után a GitHub Actions futás **Artifacts** részében 30 napig letölthető a `cloudvault-build-<commit-sha>-<futási-kísérlet>` csomag. A ZIP a `backend/dist/` és a `frontend/dist/` kimenetét, valamint a `BUILD_COMMIT.txt` fájlt tartalmazza. Pull request esetén az azonosító a GitHub által összeállított és ténylegesen buildelt merge commit SHA-ja. A futtatási környezetet a fenti Docker Compose Quickstart állítja össze.
+
 ## Hibaelhárítás
 
 - **Docker daemon nem érhető el:** indítsd el Docker Desktopot; WSL-ben ellenőrizd a disztribúció Docker-integrációját és a `docker version` Server részét.

@@ -74,3 +74,20 @@ jobs:
 
       - name: Build backend and frontend
         run: npm run build
+
+      - name: Verify build outputs and record commit
+        run: |
+          test -s backend/dist/main.js
+          test -s frontend/dist/index.html
+          git rev-parse HEAD > BUILD_COMMIT.txt
+
+      - name: Upload build package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloudvault-build-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            BUILD_COMMIT.txt
+            backend/dist/
+            frontend/dist/
+          if-no-files-found: error
+          retention-days: 30
