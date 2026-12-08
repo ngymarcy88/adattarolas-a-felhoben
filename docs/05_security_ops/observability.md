@@ -1,6 +1,6 @@
 # Observability: alap és célállapot
 
-**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. A metrikák, auditírás és általános requestlog tervezettek.**
+**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. Az API 5xx-hibaaránya mért. Az alábbi további metrikák és az általános requestlog tervezettek.**
 
 A tényleges build/unit/kézi ellenőrzési eredmények a [tesztriportban](../04_quality/test_report.md) találhatók; az implementált kód önmagában nem telepítési bizonyíték.
 
@@ -42,6 +42,16 @@ Tiltott:
 - file content vagy teljes fájlnév szükségtelenül;
 - raw MI input/output;
 - email, token vagy file ID nagy kardinalitású metric labelként.
+
+## Mért API-hibaarány
+
+A backend folyamatonként 60 másodperces gyűjtési ablakban számolja a befejezett `/api/v1` válaszokat:
+
+- `completedRequests` az összes befejezett válasz, a `/api/v1/health` és az OPTIONS kérések nélkül. A befejezés a HTTP-válasz `finish` eseménye. A megszakadt, befejezetlen válaszok és a reverse proxy saját válaszai kívül esnek a mérésen.
+- `serverErrors` az ugyanebbe az ablakba tartozó 500–599 válaszok száma. A 4xx válaszok a nevezőbe tartoznak.
+- `errorRate` a két számláló hányadosa 0 és 1 között. Például 1 darab 5xx négy befejezett válaszból 0,25 (25%).
+
+Az eredmény a backend naplójában `http_request_error_rate` eseményként jelenik meg. A payload az esemény nevét és a három számot tartalmazza. Az üres ablak kimarad. Szabályos leállításkor az utolsó részablak is naplózható, a számlálók folyamat-újraindításkor nulláról indulnak. Több ablak vagy példány hibaarányához a számlálókat kell összeadni, majd újra elosztani. Az egyes ablakok arányainak egyszerű átlaga más eredményt adhat.
 
 ## Tervezett metrikák
 
@@ -92,4 +102,4 @@ Alert küszöbérték csak baseline, környezet és false-positive review után 
 - Unit teszt audit/log payload allowlistre.
 - Célzott secret/token/URL minta keresés fixture-ökön és későbbi logmintán.
 - Failure scenario ellenőrzés a runbook szerint.
-- Runtime metrika- és alertverifikáció csak implementáció után lehetséges.
+- Az 5xx-hibaarány [működő környezetben mért eredménye](../04_quality/test_report.md#api-5xx-hibaarány-működő-környezetben--2026-12-08). A többi metrika és a riasztás futásidejű verifikációja későbbi feladat.

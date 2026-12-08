@@ -8,6 +8,22 @@ A Prettier 187 meglévő fájlban jelzett eltérést. A célzott lintjavítások
 
 Az első CI-futás hat fájlhoz második Prettier-futtatást igényelt, továbbá négy sablonteszt elbukott a megengedett HTML-szóközök változása miatt. A formázás stabilizálása külön commitban szerepel. A sablontesztek továbbra is ellenőrzik a gombok feliratát és letiltott állapotát.
 
+## API 5xx-hibaarány működő környezetben – 2026-12-08
+
+**Verzió és környezet.** Az `aa064a9` main commitra épülő `feature/http-error-rate` implementáció Dockerben épített backendje futott a külön `cloudvault-http-error-rate-lab` Compose-projektben, szintetikus fiókkal, PostgreSQL 17.9 és MinIO mellett.
+
+1. Regisztráció 201, belépés 200, anonim fióklekérés 401. Ezeknek bele kell számítaniuk a befejezett válaszok közé.
+2. Csak a próba PostgreSQL-konténerét állítottuk le. Az addig bejelentkezett fiók lekérése 503-at adott. A PostgreSQL-t utána újraindítottuk.
+3. A health válasz 200, a CORS preflight 204, az API-prefixen kívüli kérés 404 lett. Ezeket a mérésnek ki kell hagynia.
+
+**Eredmény: PASS.** A rendes, 60 másodperces jelentésben négy befejezett válasz, egy 5xx és 0,25 (25%) hibaarány jelent meg:
+
+```json
+{"event":"http_request_error_rate","completedRequests":4,"serverErrors":1,"errorRate":0.25}
+```
+
+A metrikasor csak a négy fenti mezőt tartalmazta. Az újrafuttató `verify.ps1` és a redaktált `result.json` a projekt melletti `szakdoga-data/http-error-rate-aa064a9` mappában található. Az érték a mesterségesen előidézett helyi hibaforgalmat jellemzi. [Definíció és mérési határ](../05_security_ops/observability.md#mért-api-hibaarány)
+
 ## Grafikus kvótasáv lassított feltöltés közben – 2026-12-08
 
 **Környezet.** A `6ff6d2a` alapverzió a kvótasáv helyi módosításaival, újjáépített frontenddel, helyi Docker Compose alatt futott. A headless Chrome 158.0.8127.108 egy új szintetikus fiókból, a fiókoldalon töltötte fel a 3 968 190 bájtos `resume.png` mintafájlt. A Chrome feltöltési korlátja 196 608 bájt/s, a beállított késleltetés 30 ms volt. A próba összevetette a kvóta API válaszait, a panel számlálóit, valamint a sáv szakaszainak beállított és renderelt szélességét.
