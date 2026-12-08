@@ -34,6 +34,11 @@
     "format:check": "prettier --check \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs",
     "format": "prettier --write \"backend/{src,test}/**/*.{ts,cjs}\" \"frontend/{src,tests}/**/*.{ts,vue,css}\" \"scripts/**/*.{mjs,cjs}\" \"tools/**/*.{mjs,cjs}\" eslint.config.mjs"
   },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.1"
+    }
+  },
   "devDependencies": {
     "@uppy/aws-s3": "6.3.0",
     "@uppy/core": "6.3.0",

@@ -140,3 +140,9 @@ Az `ac59f94` lockfile-ja alapján a produkciós jelentés 8 érintett csomagot m
 | `fast-uri@3.1.8` | A Prisma eszközláncában az Ajv húzza be. A javított `3.1.9` belefér az Ajv megadott tartományába. [Fast-uri advisory](https://github.com/advisories/GHSA-w74x-v6f9-j3xg) |
 
 Az npm jelentése a függőségi érintettséget igazolja. A konkrét sérülékeny működés elérhetőségét az alkalmazásban külön kell ellenőrizni. Ezzel a lockfile-lal a teljes audit helyben 1-es kóddal tért vissza, a produkciós jelentés 0-val.
+
+### A blokkoló találatok javítása – 2026-12-08
+
+A NestJS Express adapter `11.2.12`-re frissült, így a Multer `2.5.0`-ra váltott. A szülőcsomagok meglévő verziótartományán belül a lockfile a `body-parser@2.4.0`, `cross-spawn@7.1.2`, `fast-uri@3.1.9` és `terser@5.51.4` verziókra frissült. Az `effect@3.22.1` felülbírálása csak az `@prisma/config@7.10.1` függőségére vonatkozik. A Prisma főverziója és az adatbázisséma változatlan. A felülbírálás eltávolítható, ha a Prisma kiadása már javított Effect-verziót használ. [Prisma upstream követés](https://github.com/prisma/orm/issues/31125)
+
+A frissített lockfile helyi auditja a produkciós függőségeknél **0 találatot** adott. A teljes vizsgálat **19 mérsékelt, 0 magas és 0 kritikus** besorolást adott, így a magas küszöb 0 kilépési kóddal teljesült. A fennmaradó jelzések a Jest és a Nest CLI eszközláncában lévő `glob` és `minimatch` csomagokra vezethetők vissza. Ezek javítása külön eszközlánc-frissítést és kompatibilitási ellenőrzést igényel. A küszöb a teljes lockfile-on változatlanul érvényes.
