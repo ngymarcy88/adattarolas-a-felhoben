@@ -56,6 +56,8 @@ Az I01–I05 ellenőrzéshez verziózott parancs áll rendelkezésre. A tényleg
 | I05 | Workerfolyamat, tartós PostgreSQL-sor és MinIO. Leállítás után a képadat-feladat helyreáll, a már publikált kiskép változatlan. | 2026-12-04, `595d79c`. A futó feladat új foglalással egyszer készült el, a kész kiskép kísérletszáma megmaradt. [Worker-próba](test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04) | `node scripts/benchmark-upload-ten.mjs tus worker-restart <fixture> <result.json> 10`. Csak külön Compose-projekten. |
 | I06 | Publikus megosztási végpont, fájléletciklus és privát MinIO. A régi megosztás visszaállítás után is érvénytelen. | 2026-12-04, `feature/file-lifecycle`, alap `a210eee`. Vendégletöltés sikeres, régi link törlés és restore után 404, új link működik. [Életciklus-próba](test_report.md#fiókkvóta-kuka-és-időkorlátos-megosztás--2026-12-04) | A riport alapján szintetikus tulajdonosi és vendégmunkamenettel megismételhető. Verziózott futtatóparancs nem azonosított. |
 
+**Kiadásjelölti újrateszt, 2026. december 8.** Mind a hat eset sikeres volt az `aa064a9` alkalmazáskódon. Az I02, I04 és I05 a meglévő repóparanccsal futott. Az I01 és I03 eredeti parancsa a rögzített történeti migrációhatár miatt a jelenlegi repón leáll, ezért ez a két eset és az I06 külön helyi futtatóval kapott aktuális eredményt. [Kiadásjelölti eredmények](test_report.md#hat-integrációs-eset-visszaellenőrzése--2026-12-08)
+
 ### E2E/UI – 6 igazolt korábbi eset
 
 Mindegyik próba valódi Chrome/Chromium, futó alkalmazás és helyi Compose használatával készült. A repóban a lépések és az eredmények dokumentáltak. A kiválasztott hat esethez repóba tett, egy parancsból indítható böngészős futtatót nem találtunk. Az E03/E04 közös futása két önálló állítást ellenőriz. Az E05 felületi állapotot, az I06 a publikus URL hozzáférését ellenőrzi.
@@ -72,7 +74,7 @@ Mindegyik próba valódi Chrome/Chromium, futó alkalmazás és helyi Compose ha
 ### Fennmaradó ellenőrzések
 
 - **Unit:** 18 CI-ban futtatott eset hozzárendelve. Ehhez a küszöbhöz nincs darabszámhiány.
-- **Integráció:** 6 dokumentált eredményből 5-höz van verziózott futtatás. Az I06 eset futtatási módját a riport alapján reprodukálható formában kell rögzíteni, ha automatizált esetként kerül a v1.2 táblába.
+- **Integráció:** A kiadásjelöltön mind a 6 eset sikeres volt. Háromhoz közvetlenül használható verziózott repóparancs, az I01, I03 és I06 esethez helyi futtató áll rendelkezésre. Ha a konzulens minden esethez repóbeli automata futtatást kér, ezt a három esetet kell rendezni.
 - **E2E/UI:** 6 valós futási bizonyíték megvan. Ha a konzulens hat automatikusan újrafuttatható esetet kér, a meglévő forgatókönyvek futtatóit és a bemeneti fájlok előállítását kell rendezni, majd a kiválasztott kiadásjelöltön ellenőrizni.
 - **SZD II:** a független felhasználói próba eredménye és az esetleges javítások utáni újrateszt külön rögzítendő. [Külső próba](#külső-szd2-felhasználói-próba)
 
