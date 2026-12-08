@@ -51,14 +51,12 @@ function fixture() {
     fail: jest.fn().mockResolvedValue({}),
   };
   const storage = {
-    writeDerived: jest
-      .fn()
-      .mockResolvedValue({
-        sizeBytes: sample.sizeBytes,
-        sha256: sample.sha256,
-        contentType: 'image/webp',
-        etag: '"output"',
-      }),
+    writeDerived: jest.fn().mockResolvedValue({
+      sizeBytes: sample.sizeBytes,
+      sha256: sample.sha256,
+      contentType: 'image/webp',
+      etag: '"output"',
+    }),
     head: jest.fn().mockResolvedValue({ sizeBytes: sample.sizeBytes, contentType: 'image/webp', etag: '"output"' }),
     deleteObject: jest.fn(),
   };

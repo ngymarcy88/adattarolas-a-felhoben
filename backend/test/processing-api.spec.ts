@@ -28,12 +28,10 @@ async function fixture(kind: 'none' | 'queued' | 'ready' | 'blocked' = 'queued')
   const config = { getOrThrow: () => app } as unknown as ConfigService;
   const storage = {
     head: jest.fn().mockResolvedValue({ sizeBytes: 200, contentType: 'image/webp', etag: '"output"' }),
-    createReadAccess: jest
-      .fn()
-      .mockImplementation(async ({ expiresAt }) => ({
-        url: 'https://storage.test/thumbnail?signature=unit',
-        expiresAt: new Date(+expiresAt),
-      })),
+    createReadAccess: jest.fn().mockImplementation(async ({ expiresAt }) => ({
+      url: 'https://storage.test/thumbnail?signature=unit',
+      expiresAt: new Date(+expiresAt),
+    })),
     writeDerived: jest.fn(),
     deleteObject: jest.fn(),
   };

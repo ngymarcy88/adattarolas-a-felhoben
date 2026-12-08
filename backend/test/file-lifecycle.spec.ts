@@ -97,12 +97,10 @@ function fixture() {
   };
   const config = { getOrThrow: () => ({ frontendPublicUrl: 'https://cloudvault.example.test' }) };
   const preview = {
-    download: jest
-      .fn()
-      .mockResolvedValue({
-        url: 'https://storage.example.test/read',
-        expiresAt: new Date(+now + 10_000).toISOString(),
-      }),
+    download: jest.fn().mockResolvedValue({
+      url: 'https://storage.example.test/read',
+      expiresAt: new Date(+now + 10_000).toISOString(),
+    }),
   };
   const service = new FileLifecycleService(
     prisma as unknown as PrismaService,

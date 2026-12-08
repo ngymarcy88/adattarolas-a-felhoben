@@ -31,12 +31,10 @@ it('requests a thumbnail when the mounted visible card changes from queued to su
     },
   );
   const file = galleryFile();
-  const get = vi
-    .fn()
-    .mockResolvedValue({
-      url: 'https://storage.invalid/thumbnail',
-      expiresAt: new Date(Date.now() + 60000).toISOString(),
-    });
+  const get = vi.fn().mockResolvedValue({
+    url: 'https://storage.invalid/thumbnail',
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  });
   const previews = createPreviews({ get });
   previews.retain([file.id]);
   const processing = createProcessing({ status: vi.fn(), retry: vi.fn() });
@@ -87,12 +85,10 @@ it('loads ready thumbnails through the real gallery parent lifecycle', async () 
     },
   );
   const file = galleryFile();
-  const get = vi
-    .fn()
-    .mockResolvedValue({
-      url: 'https://storage.invalid/thumbnail',
-      expiresAt: new Date(Date.now() + 60000).toISOString(),
-    });
+  const get = vi.fn().mockResolvedValue({
+    url: 'https://storage.invalid/thumbnail',
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  });
   const status = vi
     .fn()
     .mockResolvedValueOnce([processingStatus()])
@@ -140,12 +136,10 @@ it('keeps the thumbnail when visibility and a completed result arrive in the sam
     },
   );
   const file = galleryFile();
-  const get = vi
-    .fn()
-    .mockResolvedValue({
-      url: 'https://storage.invalid/thumbnail',
-      expiresAt: new Date(Date.now() + 60000).toISOString(),
-    });
+  const get = vi.fn().mockResolvedValue({
+    url: 'https://storage.invalid/thumbnail',
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  });
   const previews = createPreviews(previewState.createPreviewPool()({ get }));
   previews.retain([file.id]);
   const processing = createProcessing({ status: vi.fn(), retry: vi.fn() });

@@ -59,31 +59,27 @@ export function fixture(tusStaged = false) {
     resume: vi.fn().mockImplementation(async (id) => transfers.get(id) ?? transfer({ id })),
     sign: vi.fn(),
     prepareTus: vi.fn().mockResolvedValue(undefined),
-    complete: vi
-      .fn()
-      .mockImplementation(async (id) => ({
-        transfer: transfer({ id, state: 'STORED' }),
-        pending: false,
-        retryAfterMs: 0,
-      })),
+    complete: vi.fn().mockImplementation(async (id) => ({
+      transfer: transfer({ id, state: 'STORED' }),
+      pending: false,
+      retryAfterMs: 0,
+    })),
     cancel: vi
       .fn()
       .mockImplementation(async (id) => transfer({ id, state: 'CANCELLED', cleanupState: 'CLEANUP_BLOCKED' })),
-    confirm: vi
-      .fn()
-      .mockImplementation(async (id) => ({
-        file: {
-          id,
-          status: 'ACTIVE',
-          originalName: 'image.png',
-          mimeType: 'image/png',
-          detectedMimeType: 'image/png',
-          sizeBytes: 16,
-          confirmBy: '2099-01-01T00:00:00.000Z',
-        },
-        transfer: null,
-        retryAfterMs: 0,
-      })),
+    confirm: vi.fn().mockImplementation(async (id) => ({
+      file: {
+        id,
+        status: 'ACTIVE',
+        originalName: 'image.png',
+        mimeType: 'image/png',
+        detectedMimeType: 'image/png',
+        sizeBytes: 16,
+        confirmBy: '2099-01-01T00:00:00.000Z',
+      },
+      transfer: null,
+      retryAfterMs: 0,
+    })),
   } satisfies Record<keyof MultipartClient, unknown>;
   const driver = vi.fn().mockResolvedValue(undefined),
     tusDriver = vi.fn().mockResolvedValue(undefined),

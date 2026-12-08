@@ -71,16 +71,14 @@ function fixture(prior: ReturnType<typeof receipt> | null = null) {
     $transaction: jest.fn().mockImplementation((callback) => callback(tx)),
   };
   const storage = {
-    createUploadAccess: jest
-      .fn()
-      .mockImplementation(({ expiresAt }) =>
-        Promise.resolve({
-          method: 'PUT',
-          url: 'https://storage.invalid/synthetic',
-          expiresAt,
-          headers: { 'Content-Type': 'image/png', 'If-None-Match': '*' },
-        }),
-      ),
+    createUploadAccess: jest.fn().mockImplementation(({ expiresAt }) =>
+      Promise.resolve({
+        method: 'PUT',
+        url: 'https://storage.invalid/synthetic',
+        expiresAt,
+        headers: { 'Content-Type': 'image/png', 'If-None-Match': '*' },
+      }),
+    ),
   };
   const service = new UploadInitService(db as unknown as PrismaService, config, storage as unknown as ObjectStorage);
   return { service, db, tx, storage };
