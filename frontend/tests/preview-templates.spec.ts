@@ -47,7 +47,7 @@ describe('Image/card/native modal SSR templates', () => {
     expect(html).toContain('role="alert"'); expect(html).toContain('Képhiba.'); expect(html).toContain('30 mp'); expect(html).toMatch(/disabled[^>]*>Kiskép újrapróbálása/); expect(html).not.toContain('<img');
   });
   it('renders a labelled modal dialog with autofocus close and Escape guidance', async () => {
-    const { previews, processing } = fixture(); const html = await renderToString(createSSRApp(PreviewDialog, { file, previews, now: Date.now() }));
+    const { previews } = fixture(); const html = await renderToString(createSSRApp(PreviewDialog, { file, previews, now: Date.now() }));
     expect(html).toContain('<dialog'); expect(html).toContain('aria-modal="true"'); expect(html).toContain('aria-labelledby="preview-dialog-title"');
     expect(html).toContain('autofocus'); expect(html).toContain('Escape'); expect(html).toContain('Bezárás'); expect(html).toContain('&lt;script&gt;');
   });

@@ -1,5 +1,4 @@
 import { processingFixture, processingOwner as owner, processingFile as file, processingWorker as worker, candidate } from './helpers/processing-fixture';
-import { ProcessingStateError } from '../src/processing/processing-state.types';
 
 async function reserved(stored = false) {
   const f = processingFixture(); const job = await f.service.createJob(owner, file);

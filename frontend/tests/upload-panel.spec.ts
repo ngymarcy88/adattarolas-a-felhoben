@@ -4,7 +4,7 @@ import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import UploadPanel from '../src/components/UploadPanel.vue';
 import * as batches from '../src/upload/multipart-batch';
-import { fixture, image, item, id } from './helpers/multipart-fixture';
+import { fixture, image, id } from './helpers/multipart-fixture';
 async function render(disabled=false){const router=createRouter({history:createMemoryHistory(),routes:[{path:'/',component:{template:'<div />'}},{path:'/login',component:{template:'<div />'}}]});await router.push('/');return renderToString(createSSRApp(UploadPanel,{ownerId:id(),disabled}).use(router));}
 afterEach(()=>vi.restoreAllMocks());
 it('renders accessible durable-import controls and honest small-part limits',async()=>{

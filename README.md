@@ -109,6 +109,12 @@ A [Tests workflow](.github/workflows/tests.yml) a `main`-re nyitott/frissített 
 
 A Prisma-generálás szintetikus `DATABASE_URL` értéket kap; nem kapcsolódik adatbázishoz. Nem kell repository secret, `.env`, PostgreSQL vagy MinIO. A státusz a PR Checks fülén **Tests / Unit tests**, a részletes kimenet az Actions futásban található. Új commit megszakítja az azonos PR korábbi futását. Ez unit-teszt CI; deployment, integration/e2e, coverage-kapu és automatikus merge nem része. A kötelező merge-kapuhoz külön GitHub branch protection/ruleset beállítás szükséges.
 
+## Lint és formátum
+
+A gyökérből futtasd az `npm run lint` és az `npm run format:check` parancsot. A formátum javításához használható az `npm run format`. Az ellenőrzés az alkalmazáskódra, a tesztekre és az itt karbantartott JavaScript-szkriptekre terjed ki. A generált Prisma-kódot és buildkimenetet kihagyja.
+
+A GitHub Actions ugyanezeket a parancsokat futtatja, külön **Lint** és **Format check** jobban.
+
 ## Hibaelhárítás
 
 - **Docker daemon nem érhető el:** indítsd el Docker Desktopot; WSL-ben ellenőrizd a disztribúció Docker-integrációját és a `docker version` Server részét.

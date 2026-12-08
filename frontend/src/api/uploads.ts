@@ -141,7 +141,11 @@ export function putImage(access: UploadAccess, file: File, signal: AbortSignal, 
         xhr!.onload = xhr!.onerror = xhr!.ontimeout = xhr!.onabort = null;
         xhr!.upload.onprogress = null;
       };
-      const done = (success: boolean) => { cleanup(); success ? resolve() : fail(); };
+      const done = (success: boolean) => {
+        cleanup();
+        if (success) resolve();
+        else fail();
+      };
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0 && !signal.aborted) progress(Math.min(100, Math.max(0, Math.floor(event.loaded / event.total * 100))));
       };

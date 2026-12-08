@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AppConfig } from '../config/app-config';
 import { ApiError, type ApiErrorCode } from '../common/errors/api-error';
-import type { MultipartIoKind, Prisma } from '../generated/prisma/client';
+import type { MultipartIoKind } from '../generated/prisma/client';
 import { OBJECT_STORAGE, type ObjectStorage, type MultipartPartReceipt } from '../storage/storage.interface';
 import { StorageError } from '../storage/storage-error';
 import { ProcessingStateService } from '../processing/processing-state.service';

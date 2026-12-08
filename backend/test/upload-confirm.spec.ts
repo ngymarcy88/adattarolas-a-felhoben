@@ -7,7 +7,6 @@ import { FilesController } from '../src/files/files.controller';
 import { UploadConfirmService } from '../src/files/upload-confirm.service';
 import type { FileObject } from '../src/generated/prisma/client';
 import { IMAGE_METADATA_STATE, ProcessingModule } from '../src/processing/processing.module';
-import { FilesModule } from '../src/files/files.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { ProcessingStateService } from '../src/processing/processing-state.service';
@@ -282,7 +281,7 @@ describe('Atomic upload confirmation and durable thumbnail scheduling', () => {
     expect(await f.processing.enqueueConfirmedFile(f.tx as never, active)).toBeNull(); expect(f.jobs).toHaveLength(0);
   });
   it('registers both processing policies without starting a worker in the HTTP application', () => {
-    const providers = Reflect.getMetadata('providers', ProcessingModule) as Array<{ provide?: unknown; inject?: unknown[]; useFactory?: Function }>;
+    const providers = Reflect.getMetadata('providers', ProcessingModule) as Array<{ provide?: unknown; inject?: unknown[]; useFactory?: (...args: unknown[]) => unknown }>;
     const factory = providers.find(provider => provider.provide === ProcessingStateService)!;
     expect(factory.inject).toEqual([PrismaService, ConfigService, IMAGE_METADATA_STATE]); const f = uploadFixture();
     const metadata = providers.find(provider => provider.provide === IMAGE_METADATA_STATE)!;
