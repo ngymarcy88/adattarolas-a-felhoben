@@ -14,6 +14,68 @@ Rögzítendő a próba dátuma, verziója, anonim résztvevői szerepe, feladato
 
 **Unit-first stratégia – a technikai alap tesztjei implementáltak, a termékmátrix tervezett.**
 
+## A v1.2 tesztmix megfeleltetése – 2026-12-08
+
+Az áttekintés alapja az `aa064a9` main commit. A v1.2 tesztmixéhez 18 unit, 6 integrációs és 6 böngészős esetet választottunk ki. Az SZD II-re irányadó pontozási alkalmazást a témavezetővel kell egyeztetni. Az egységteszteket a hivatkozott CI futtatta. A többi sor korábbi helyi futás eredményét idézi, a sorban azonosított verzióval. Egy vizsgált eset csak egy kategóriában szerepel.
+
+### Unit – 18 kiválasztott eset
+
+A táblázat minden sora egy megnevezett Jest/Vitest eset. Futtatás a gyökérből `npm test` paranccsal, a [CI leírása](../../README.md#automatikus-tesztek-és-build-github-actions) szerinti előkészítés után. A forráslink az eset kezdősorára mutat. Mind a 18 eset a sikeres main unit futás része. [CI-futás](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/48110098877)
+
+| Azonosító | Ellenőrzött állítás | Teszteset |
+|---|---|---|
+| U01 | A regisztráció csak jelszóhash-t tárol, kezdőkvótát rendel, és publikus mezőket ad vissza. | [registration.spec.ts](../../backend/test/registration.spec.ts#L178) |
+| U02 | Az egyedi e-mail beszúrási versenyhelyzetében is megfelelő hiba keletkezik. | [registration.spec.ts](../../backend/test/registration.spec.ts#L196) |
+| U03 | A szabad tárhelyből a használt és a foglalt bájtokat is levonja az API. | [file-lifecycle.spec.ts](../../backend/test/file-lifecycle.spec.ts#L126) |
+| U04 | Csak a megosztási token lenyomata tárolódik, és a régi link törlés és visszaállítás után is érvénytelen. | [file-lifecycle.spec.ts](../../backend/test/file-lifecycle.spec.ts#L138) |
+| U05 | A lejárt linkhez a szolgáltatás elutasítást ad hozzáférés kiadása nélkül. | [file-lifecycle.spec.ts](../../backend/test/file-lifecycle.spec.ts#L205) |
+| U06 | A kuka listája a saját fájlokra, a megőrzési időre és a saját kurzorra szűr. | [file-lifecycle.spec.ts](../../backend/test/file-lifecycle.spec.ts#L233) |
+| U07 | Validált videóhoz a tulajdonos kap előnézeti jogosultságot. | [file-preview.spec.ts](../../backend/test/file-preview.spec.ts#L154) |
+| U08 | A videótípus-ellenőrzés elutasítja a hangsávos vagy csonka MP4-et, illetve a puszta konténerjelölést. | [video-signature.spec.ts](../../backend/test/video-signature.spec.ts#L52) |
+| U09 | Párhuzamos újraküldésnél egyetlen init-rekord és foglalás jön létre. | [multipart-service.spec.ts](../../backend/test/multipart-service.spec.ts#L90) |
+| U10 | Másik tulajdonos azonosítójával a kérés tárolóművelet előtt elutasítást kap. | [multipart-service.spec.ts](../../backend/test/multipart-service.spec.ts#L177) |
+| U11 | Hiányos részlista mellett a véglegesítés vár, a részek pótlása után folytatható. | [multipart-service.spec.ts](../../backend/test/multipart-service.spec.ts#L292) |
+| U12 | Párhuzamos confirm egyszer aktiválja az eredetit és egyszer könyveli el a kvótát, auditot és feldolgozást. | [multipart-service.spec.ts](../../backend/test/multipart-service.spec.ts#L380) |
+| U13 | Elveszett publikálási válasz ismétlése a már véglegesített eredményt használja fel. | [processing-recovery.spec.ts](../../backend/test/processing-recovery.spec.ts#L181) |
+| U14 | Egy fájl hibája mellett a többi fájl folytatódik, és a kész fájl egyszer jelez a galériának. | [multipart-batch.spec.ts](../../frontend/tests/multipart-batch.spec.ts#L127) |
+| U15 | Új panelpéldány visszakapja a szerver importjait, helyi fájl nélkül feltöltés nem indul. | [multipart-batch.spec.ts](../../frontend/tests/multipart-batch.spec.ts#L165) |
+| U16 | Hibás újraválasztás után a megfelelő fájl ugyanazt az átvitelt folytatja. | [multipart-batch.spec.ts](../../frontend/tests/multipart-batch.spec.ts#L193) |
+| U17 | A gyors galériajelzéseket egy kérésbe vonja össze, és kiszűri a duplikált kártyákat. | [gallery-refresh.spec.ts](../../frontend/tests/gallery-refresh.spec.ts#L17) |
+| U18 | Ismételt státuszlekérés csak látható, engedélyezett fájlokat érint, és végállapotnál leáll. | [processing-state.spec.ts](../../frontend/tests/processing-state.spec.ts#L50) |
+
+### Integráció – 6 igazolt korábbi eset
+
+Az I01–I05 ellenőrzéshez verziózott parancs áll rendelkezésre. A tényleges infrastruktúrát használó próbákhoz elkülönített környezet és a hivatkozott előfeltételek tartoznak. Az I06 korábbi futása a riportból visszakövethető, a pontos automata szkript nem része a repónak.
+
+| Azonosító | Vizsgált határ és elvárt eredmény | Verzió és meglévő bizonyíték | Ismételhetőség |
+|---|---|---|---|
+| I01 | Prisma migráció és PostgreSQL. Régebbi adatbázis frissítésekor a meglévő fájlok, számlálók és feldolgozási adatok megmaradnak. | 2026-11-01, `feature/multipart-data-model`, alap `1704e15`. A korábbi adatok és foglalások megmaradtak. [Migrációs próba](test_report.md#multipartimport-adatmodell--2026-11-01) | `node scripts/verify-processing-schema.mjs --multipart`. PostgreSQL 17.9 tesztkonténer. |
+| I02 | S3 adapter és valódi MinIO. Egy sikeres create-only PUT után ugyanaz az URL nem írhatja felül az objektumot. | 2026-10-23, `feature/minio-storage-adapter`, a `4be1b7c` utáni állapot. Az ismételt PUT 412-t adott. [Tárolópróba](test_report.md#minios3-storage-adapter--2026-10-23) | `npm run storage:verify` elkülönített MinIO-val és szintetikus fájllal. |
+| I03 | Tényleges MultipartService, ProcessingStateService és PostgreSQL. Párhuzamos véglegesítés és ismétlés egyszer számolja el a fájlt. | 2026-11-02, `feature/multipart-service`, alap `07c71ed`. Egy original/job/audit és egyszeri kvótaátvezetés. A storage-port szintetikus. [DB-komponenspróba](test_report.md#multipart-backend-service-és-http-api--2026-11-02) | `node scripts/verify-processing-schema.mjs --multipart-service` eldobható PostgreSQL-lel. |
+| I04 | HTTP API, tusd, PostgreSQL és MinIO. Megszakítás után a visszaigazolt bájttól folytatódik a fájl. | 2026-11-28, `41fd543`. Két fájlnál 98 304 bájtos megtartott előtag és nulla újraküldés tus módban. [10 képes mérés](test_report.md#10-képes-összehasonlító-próba-2026-11-28) | `node scripts/benchmark-upload-ten.mjs tus interrupted <fixture> <result.json>`. A jelenlegi szkript két feldolgozót ellenőriz. |
+| I05 | Workerfolyamat, tartós PostgreSQL-sor és MinIO. Leállítás után a képadat-feladat helyreáll, a már publikált kiskép változatlan. | 2026-12-04, `595d79c`. A futó feladat új foglalással egyszer készült el, a kész kiskép kísérletszáma megmaradt. [Worker-próba](test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04) | `node scripts/benchmark-upload-ten.mjs tus worker-restart <fixture> <result.json> 10`. Csak külön Compose-projekten. |
+| I06 | Publikus megosztási végpont, fájléletciklus és privát MinIO. A régi megosztás visszaállítás után is érvénytelen. | 2026-12-04, `feature/file-lifecycle`, alap `a210eee`. Vendégletöltés sikeres, régi link törlés és restore után 404, új link működik. [Életciklus-próba](test_report.md#fiókkvóta-kuka-és-időkorlátos-megosztás--2026-12-04) | A riport alapján szintetikus tulajdonosi és vendégmunkamenettel megismételhető. Verziózott futtatóparancs nem azonosított. |
+
+### E2E/UI – 6 igazolt korábbi eset
+
+Mindegyik próba valódi Chrome/Chromium, futó alkalmazás és helyi Compose használatával készült. A repóban a lépések és az eredmények dokumentáltak. A kiválasztott hat esethez repóba tett, egy parancsból indítható böngészős futtatót nem találtunk. Az E03/E04 közös futása két önálló állítást ellenőriz. Az E05 felületi állapotot, az I06 a publikus URL hozzáférését ellenőrzi.
+
+| Azonosító | Böngészős eset és elvárt működés | Verzió és meglévő bizonyíték | Ismételhetőség |
+|---|---|---|---|
+| E01 | Regisztráció, belépés és kijelentkezés után a védett fiókoldal ismét belépést kér. | 2026-12-04, `595d79c`. Az izolált telepítésen az átirányítás megtörtént. [Tiszta telepítés és Chromium-próba](test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04) | A riport és a Quickstart szerint. |
+| E02 | Szüneteltetett import újranyitása oldalfrissítés után, a két fájl a galériába kerül. | 2026-12-04, `595d79c`. HEAD és folytató PATCH egyaránt 393 216 bájtot igazolt. [Folytatás a felületen](test_report.md#folytatható-import-a-kéziratban--2026-12-04) | A riport és a meglévő résztvevői feladatlap szerint. |
+| E03 | A sérült PNG feldolgozási hibája látható, a köteg ép állományai használhatók maradnak. | 2026-12-07, `e5a6f47`. A csonka képnél két külön hiba, az ép képeknél használható előnézet és képadat. [Képes regresszió](test_report.md#videós-és-képes-böngészős-visszaellenőrzés-13) | A riport alapján. A futtató helyi ideiglenes fájlban maradt. |
+| E04 | Az MP4 és a WebM lejátszható, a böngészős letöltés bájtra az eredetit adja. | 2026-12-07, `e5a6f47`. Mindkét mintánál elindult a lejátszás, és a letöltött SHA-256 egyezett. [Videópróba](test_report.md#videós-és-képes-böngészős-visszaellenőrzés-13) | A riport alapján. A videófixture-t előállító futtató helyi ideiglenes fájlban maradt. |
+| E05 | Törlés után a galériából a Kukába kerül a kép. Visszaállításkor a kiskép és a képadat újra látszik, a kvóta változatlan. | 2026-12-04, `feature/file-lifecycle`, alap `a210eee`. A három megfigyelt állapotban a számlálók egyeztek. [Kuka és visszaállítás](test_report.md#fiókkvóta-kuka-és-időkorlátos-megosztás--2026-12-04) | A riport szerint, igazoltan kész kisképes bemenettel. |
+| E06 | Lassított feltöltésnél megjelenik a foglalt sáv, majd a véglegesítéskor ugyanekkora használt rész lesz belőle. | 2026-12-08, `6ff6d2a` és a kvótasáv helyi módosítása. A 3 968 190 bájt átkerült a használt részbe, és a sáv egyezett az API-val. [Kvótasáv-próba](test_report.md#grafikus-kvótasáv-lassított-feltöltés-közben--2026-12-08) | A riport alapján. A futtató helyi ideiglenes fájlban maradt. |
+
+### Fennmaradó ellenőrzések
+
+- **Unit:** 18 CI-ban futtatott eset hozzárendelve. Ehhez a küszöbhöz nincs darabszámhiány.
+- **Integráció:** 6 dokumentált eredményből 5-höz van verziózott futtatás. Az I06 eset futtatási módját a riport alapján reprodukálható formában kell rögzíteni, ha automatizált esetként kerül a v1.2 táblába.
+- **E2E/UI:** 6 valós futási bizonyíték megvan. Ha a konzulens hat automatikusan újrafuttatható esetet kér, a meglévő forgatókönyvek futtatóit és a bemeneti fájlok előállítását kell rendezni, majd a kiválasztott kiadásjelöltön ellenőrizni.
+- **SZD II:** a független felhasználói próba eredménye és az esetleges javítások utáni újrateszt külön rögzítendő. [Külső próba](#külső-szd2-felhasználói-próba)
+
 ## Cél és hatókör
 
 Az első implementációs fázis unit tesztekkel védi a Core MVP üzleti szabályait. A technikai alaphoz Jest és Vitest runner, konfigurációs/hiba/request-ID/health/API-kliens és mockolt Prisma-életciklus unit tesztek készültek. A jelszóhash/check primitív is unit tesztelt valós scrypttel, független fixture-rel, malformed-input és hibamaszkolási esetekkel. A regisztráció DTO-, guard-, service- és controller-unit tesztjei mockolt Prisma/hash függőséggel ellenőrzik a DB-írás paramétereit, publikus választ, adapter-specifikus unique mappinget és hibák utáni kapacitás-felszabadítást. Az időablak/peertábla és párhuzamossági korlát is unit tesztelt; valós DB-működést ezek nem bizonyítanak. A login/logout/me unit tesztek a JWT/cookie attribútumokat, alg/signature/claim/expiry elutasítást, dummy verify-t, aktuális DB-user boundaryt, közös KDF-korlátot és Origin/idempotens logout viselkedést fedik. A frontend auth API, tényleges Vue Router memory history-val és Vue SSR template-renderrel unit tesztelt: credentials, 401/kiesés/retry, timeout/abort, késői navigációs siker/hiba és profil adatrejtés/escaping. A template-próba nem böngésző vagy interaktív DOM-validálás. A közös regisztráció/login form-kezelő külön unit tesztelt: mezőhiba, Unicode/bájthatár, jelszómegerősítés, dupla-submit, loading, 400/409/429/kiesés, retry, siker, jelszóürítés, abort/dispose és késői válasz. A valódi natív form-interakció továbbra is kézi browser-kapu. A további upload/import/processing tesztek tervezettek; a futtatott suite és eredménye a test reportban található.
