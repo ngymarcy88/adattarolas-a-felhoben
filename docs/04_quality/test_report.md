@@ -38,6 +38,28 @@ Az első, kétfiókos mérésnél a fájllista és a tárhelyhasználat közös,
 
 **Eredmény: PASS.** Mindhárom művelet a helyi M-13 célérték (1 000 ms) alatt maradt. A p95 értékek a backend `http_request_latency` eseményeiből származnak. A fájlonkénti azonosító helyett a fix útvonalsablon került a naplóba. A mérési eredmény a helyi, kis adatkészletű próbára érvényes. A futtató `verify.mjs` és a redaktált `result.json` a projekt melletti `szakdoga-data/http-p95-aa064a9` mappában található. [A p95 definíciója](../05_security_ops/observability.md#mért-api-válaszidő-p95)
 
+## Sikeres feltöltés-véglegesítések számlálása – 2026-12-08
+
+**Verzió és környezet.** Az `aa064a9` main alkalmazásra épülő `32d83de` backend-image futott az elkülönített `cloudvault-upload-confirmed-lab` Compose-projektben, PostgreSQL 17.9-cel, MinIO-val és tusd-val. A futtató WSL Node 22.23.2 alól olvasta ki a metrikát a repó új SQL-parancsával. Új szintetikus fiók, két külön feltöltésben egy-egy 4 807 bájtos PNG, valamint egy 40 bájtos hibás aláírású minta szerepelt.
+
+| Lépés | Elvárt és tényleges számláló |
+|---|---:|
+| Friss adatbázis, majd single PUT a confirm előtt | 0, majd 0 |
+| Single PUT véglegesítése, majd két ismételt confirm | 1, majd 1 |
+| Hibás aláírású fájl confirmja 422-es válasszal | 1 |
+| A tus staging lezárása a confirm előtt | 1 |
+| Két párhuzamos tus confirm (200 és 202), majd ismétlés | 2 |
+| A korábban elkészült single PUT fájl Kukába helyezése és visszaállítása | 2, majd 2 |
+| PostgreSQL-újraindítás leállított API mellett | 2 |
+
+**Eredmény: PASS.** Csak a két tényleges véglegesítés emelte a számlálót. Az újraindítás utáni lekérdezés ugyanazt az összesített értéket adta.
+
+```json
+{"event":"upload_confirmed_total","confirmedUploads":2}
+```
+
+A `verify.mjs` és a redaktált `result.json` a projekt melletti `szakdoga-data/upload-confirmed-aa064a9` mappában van. A mérés az auditban megőrzött történeti véglegesítéseket fedi le. Az eredmény két feltöltési útvonalat igazol, single PUT-ot és tus-t. [Futtatási parancs és definíció](../05_security_ops/observability.md#mért-sikeres-feltöltés-véglegesítések)
+
 ## Grafikus kvótasáv lassított feltöltés közben – 2026-12-08
 
 **Környezet.** A `6ff6d2a` alapverzió a kvótasáv helyi módosításaival, újjáépített frontenddel, helyi Docker Compose alatt futott. A headless Chrome 158.0.8127.108 egy új szintetikus fiókból, a fiókoldalon töltötte fel a 3 968 190 bájtos `resume.png` mintafájlt. A Chrome feltöltési korlátja 196 608 bájt/s, a beállított késleltetés 30 ms volt. A próba összevetette a kvóta API válaszait, a panel számlálóit, valamint a sáv szakaszainak beállított és renderelt szélességét.

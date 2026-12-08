@@ -1,6 +1,6 @@
 # Observability: alap és célállapot
 
-**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. Az API 5xx-hibaaránya és a kiválasztott végpontok p95 válaszideje mért. Az alábbi további metrikák és az általános requestlog tervezettek.**
+**Implementált alap: publikus API-liveness, request ID és minimális biztonságos 5xx-log. Az API 5xx-hibaaránya, a kiválasztott végpontok p95 válaszideje és a sikeres feltöltések száma mérhető. Az alábbi további metrikák és az általános requestlog tervezettek.**
 
 A tényleges build/unit/kézi ellenőrzési eredmények a [tesztriportban](../04_quality/test_report.md) találhatók; az implementált kód önmagában nem telepítési bizonyíték.
 
@@ -61,6 +61,20 @@ Az `http_request_latency` naplóesemény mezői az állandó útvonalsablon (`ro
 
 A naplóban útvonalsablon szerepel, fájlazonosító és query string nélkül. A p95 folyamatonként és ablakonként értendő. Külön p95 értékek átlagából nem számítható összesített p95.
 
+## Mért sikeres feltöltés-véglegesítések
+
+Az `upload_confirmed_total` a sikeresen véglegesített fájlobjektumok száma az adatbázis megőrzött auditeseményei alapján. Egy fájl egyszer számít, ha az `AuditEvent` táblában `UPLOAD_CONFIRMED` eseménye van `FILE_OBJECT` erőforrástípussal. A single PUT és a folytatható feltöltés ugyanazon tranzakcióban írja ezt az eseményt, amelyik aktívvá teszi a fájlt. A függő és az elutasított feltöltés, az ismételt confirm és a Kukából visszaállítás nem növeli a számlálót. Egy korábban sikeres, később törölt fájl továbbra is szerepel benne, amíg az auditeseménye megvan.
+
+A mérés a repó gyökeréből, a futó helyi Compose-projekt PostgreSQL-szolgáltatásán hajtható végre WSL Bashból. Ha a példány más projektnévvel, env fájllal vagy Compose-fájlokkal indult, a parancsban add meg ugyanazokat az opciókat.
+
+```bash
+docker compose exec -T postgres sh -c \
+  'exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < scripts/measure-upload-confirmations.sql
+```
+
+A lekérdezés csak olvasható tranzakcióban fut, és egy JSON-sort ad vissza az eseménynévvel és a `confirmedUploads` egész számmal. Azonos adatbázison két mérés különbsége mutatja az időközben commitolt véglegesítéseket. Adatbázis-visszaállítás vagy az audit-előzmény törlése megszakítja az összehasonlíthatóságot.
+
 ## Tervezett metrikák
 
 | Metrika | Típus | Címkék | Cél |
@@ -110,3 +124,4 @@ Alert küszöbérték csak baseline, környezet és false-positive review után 
 - Célzott secret/token/URL minta keresés fixture-ökön és későbbi logmintán.
 - Failure scenario ellenőrzés a runbook szerint.
 - Az 5xx-hibaarány [működő környezetben mért eredménye](../04_quality/test_report.md#api-5xx-hibaarány-működő-környezetben--2026-12-08). A három fő API-művelet [p95 mérési eredménye](../04_quality/test_report.md#a-fő-api-műveletek-p95-válaszideje--2026-12-08) külön próbából származik.
+- A sikeres véglegesítések [mérési eredményét](../04_quality/test_report.md#sikeres-feltöltés-véglegesítések-számlálása--2026-12-08) a single PUT és a tus próbája igazolta.
