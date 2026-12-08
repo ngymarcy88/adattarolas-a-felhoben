@@ -71,11 +71,13 @@ Mindegyik próba valódi Chrome/Chromium, futó alkalmazás és helyi Compose ha
 | E05 | Törlés után a galériából a Kukába kerül a kép. Visszaállításkor a kiskép és a képadat újra látszik, a kvóta változatlan. | 2026-12-04, `feature/file-lifecycle`, alap `a210eee`. A három megfigyelt állapotban a számlálók egyeztek. [Kuka és visszaállítás](test_report.md#fiókkvóta-kuka-és-időkorlátos-megosztás--2026-12-04) | A riport szerint, igazoltan kész kisképes bemenettel. |
 | E06 | Lassított feltöltésnél megjelenik a foglalt sáv, majd a véglegesítéskor ugyanekkora használt rész lesz belőle. | 2026-12-08, `6ff6d2a` és a kvótasáv helyi módosítása. A 3 968 190 bájt átkerült a használt részbe, és a sáv egyezett az API-val. [Kvótasáv-próba](test_report.md#grafikus-kvótasáv-lassított-feltöltés-közben--2026-12-08) | A riport alapján. A futtató helyi ideiglenes fájlban maradt. |
 
+A [december 8-i visszaellenőrzésben](test_report.md#hat-böngészős-eset-visszaellenőrzése--2026-12-08) mind a hat eset sikeres volt az `aa064a9` alkalmazáskódon. Az ismétléshez három helyi böngészős futtató és szintetikus minták állnak rendelkezésre.
+
 ### Fennmaradó ellenőrzések
 
 - **Unit:** 18 CI-ban futtatott eset hozzárendelve. Ehhez a küszöbhöz nincs darabszámhiány.
 - **Integráció:** A kiadásjelöltön mind a 6 eset sikeres volt. Háromhoz közvetlenül használható verziózott repóparancs, az I01, I03 és I06 esethez helyi futtató áll rendelkezésre. Ha a konzulens minden esethez repóbeli automata futtatást kér, ezt a három esetet kell rendezni.
-- **E2E/UI:** 6 valós futási bizonyíték megvan. Ha a konzulens hat automatikusan újrafuttatható esetet kér, a meglévő forgatókönyvek futtatóit és a bemeneti fájlok előállítását kell rendezni, majd a kiválasztott kiadásjelöltön ellenőrizni.
+- **E2E/UI:** A kiadásjelöltön mind a 6 eset sikeres volt. Ha a konzulens hat automatikusan újrafuttatható esetet kér, a meglévő forgatókönyvek futtatóit és a bemeneti fájlok előállítását kell a repóban rögzíteni.
 - **SZD II:** a független felhasználói próba eredménye és az esetleges javítások utáni újrateszt külön rögzítendő. [Külső próba](#külső-szd2-felhasználói-próba)
 
 ## Cél és hatókör

@@ -1,5 +1,20 @@
 # Test report
 
+## Hat böngészős eset visszaellenőrzése – 2026-12-08
+
+**Verzió és környezet.** Az `aa064a9` alkalmazáskódot az elkülönített `cloudvault-integration-aa064a9` Docker Compose-projektben, PostgreSQL, MinIO, tusd és a feldolgozó worker mellett ellenőriztük. A próbák Playwrightból vezérelt Google Chrome 158.0.8127.108 böngészővel, szintetikus fiókokkal és fájlokkal futottak.
+
+| Eset | Bemenet és elvárt eredmény | Tényleges eredmény |
+|---|---|---|
+| E01 – Védett fiókoldal | Új fiók regisztrálása és belépés a felületen, majd kijelentkezés és a védett oldal ismételt megnyitása. | **PASS.** A regisztráció 201-et, a belépés 200-at adott. Kijelentkezés után a fiókoldal a `/login` útvonalra irányított. |
+| E02 – Folytatás oldalfrissítés után | A 3 968 190 bájtos `resume.png` és a kisebb `no-capture-date.png` indítása egy importban, feltöltés lassítása 96 KiB/s-ra, szüneteltetés, oldalfrissítés, eredeti fájl kiválasztása és folytatás. A kisebb kép a szünet előtt jelenjen meg, a nagyobb a szerveren meglevő pozícióról folytatódjon. | **PASS.** A kisebb kép már a szüneteltetés előtt megjelent. A tus HEAD 327 680 bájtot igazolt, a folytató PATCH pontosan 327 680 bájtról indult. A galériában mindkét kép egyszer szerepelt. |
+| E03 – Sérült kép elkülönítése | `truncated.png`, ép JPEG dátummal és ép PNG dátum nélkül egy kötegben. A két feldolgozási hiba a csonka fájlra korlátozódjon. | **PASS.** A csonka PNG kisképe és képadat-feldolgozása sikertelen volt. Mindkét ép fájlnál megnyílt a kiskép és az eredeti. A JPEG-nél a képadatok a várt rögzítési dátumot, a PNG-nél a dátum hiányát mutatták. |
+| E04 – Videólejátszás és letöltés | Szintetikus H.264/MP4 (2 760 bájt) és VP8/WebM (2 138 bájt), két hibás videóbemenet, külön fiók és anonim kérés. A tulajdonos lejátszhassa és változatlanul letölthesse a támogatott mintákat. | **PASS.** Mindkét videó lejátszása megindult, a letöltések SHA-256 értéke egyezett az eredetiével. Az előnézeti jogosultság jelzett élettartama 300 s. Az idegen előnézeti és letöltési kérések 404-et, az anonim előnézet 401-et, a hibás feltöltések véglegesítése 422-t adott. |
+| E05 – Kuka és visszaállítás | Feldolgozott `no-capture-date.png` Kukába helyezése és visszaállítása, kvóta leolvasása előtte, a Kukában és utána. | **PASS.** A galériakártya törléskor eltűnt, a Kuka sorából visszaállítható volt. A kiskép és a 640 × 400 px képadat visszatért. Ugyanabban a fiókban mindhárom mérés 4 078 231 használt, 0 foglalt és 1 073 741 824 teljes bájtot mutatott. |
+| E06 – Grafikus kvótasáv | Új fiók, 3 968 190 bájtos PNG, 192 KiB/s feltöltési korlát. A foglalás a véglegesítéskor azonos méretű használt szakaszba kerüljön. | **PASS.** A feltöltés során 3 968 190 foglalt és 0 használt bájt látszott. Utána 0 foglalt és 3 968 190 használt bájt maradt. A sáv megfelelő szakasza mindkét állapotban 0,369566% szélességű volt, a felületi számlálók egyeztek az API-val. |
+
+**Bizonyíték és korlátok.** A projekt melletti `szakdoga-data/integration-aa064a9` mappában a három helyi futtató az `e2e-account.cjs`, az `e2e-media.cjs` és az `e2e-quota.cjs`. A sikeres futások kimenete az `e2e-account-confirmed.log`, az `e2e-media.log` és az `e2e-quota.log`. A kvótasáv két állapota az `e2e-quota-during.png` és az `e2e-quota-after.png` kivágásokon látható. A technikai ellenőrzés erre a Chrome-verzióra és ezekre a mintákra terjedt ki. A videós előnézet tényleges lejáratát és a független felhasználói próbát ez a futás nem vizsgálta. [Megfeleltetési tábla](test_strategy.md#e2eui--6-igazolt-korábbi-eset)
+
 ## Hat integrációs eset visszaellenőrzése – 2026-12-08
 
 **Verzió és környezet.** Az `aa064a9` alkalmazáskód helyi Docker Compose alatt futott. A `docs/test-mix` ág ehhez képest dokumentációt tartalmaz. A `cloudvault-integration-aa064a9` projekt külön loopback portokat és új köteteket használt PostgreSQL 17.9, MinIO és tusd mellett, Node 22.23.2 alatt. A migráció és bucketinicializálás sikeres volt. A próbák szintetikus fiókokkal, külön PostgreSQL-tesztadatbázissal és a korábbi szintetikus PNG-mintákkal futottak.
