@@ -36,9 +36,11 @@ Csak dokumentáció módosításakor diff/link/konzisztencia-ellenőrzés kell, 
 
 A szerző kifejezett kérésére a korábban későbbre tervezett CI első, szűk része most bevezetésre kerül: [GitHub Actions Tests](../../.github/workflows/tests.yml). Események: PR a mainre, push a mainre, valamint default branchre kerülés után kézi indítás. Ubuntu 24.04, `.nvmrc` szerinti Node, root lockfile és `npm ci`; utána Prisma Client generálás szintetikus URL-lel és a teljes meglévő `npm test`. Ez az aktuális root scripthez igazodik, ezért későbbi scriptváltozásnál a workflow és a dokumentáció együtt ellenőrizendő.
 
-Nincs futó DB/MinIO, valós credential vagy artifact-feltöltés. Az actionök teljes commit SHA-ra rögzítettek, a token `contents: read`, checkout credential nem marad a Git-configban. PR-kód nem `pull_request_target` privilegizált eseményben fut. Függő azonos-ref futások megszakíthatók; a job 15 percre korlátozott. A megoldás a [GitHub biztonsági útmutatóját](https://docs.github.com/en/actions/reference/security/secure-use) és a [setup-node dokumentációját](https://github.com/actions/setup-node) követi.
+Az egységteszt-jobhoz nincs futó DB/MinIO vagy valós credential. Az actionök teljes commit SHA-ra rögzítettek, a token `contents: read`, checkout credential nem marad a Git-configban. PR-kód nem `pull_request_target` privilegizált eseményben fut. Függő azonos-ref futások megszakíthatók; a job 15 percre korlátozott. A megoldás a [GitHub biztonsági útmutatóját](https://docs.github.com/en/actions/reference/security/secure-use) és a [setup-node dokumentációját](https://github.com/actions/setup-node) követi.
 
 A futási link és tényleges eredmény a tesztriportba kerül. A workflow-fájl nem állít automatikusan GitHub required checket: branch protection/ruleset külön beállítás. Integration/e2e/contract tesztek, coverage enforcement, deployment és automatikus merge továbbra is külön engedélyezendő scope.
+
+A 2026. december 8-i bővítés ugyanebben a workflow-ban külön **Backend and frontend build** jobot ad hozzá. Az npm ci után a gyökérbeli npm run build fut, amely a Prisma Client generálását és mindkét workspace buildjét végzi. Az eredmény az egységtesztektől külön jelenik meg a PR ellenőrzései között. A sikeres build a két workspace kimenetét és a tényleges commit SHA-ját tartalmazó csomagot tölt fel 30 napra. Feltöltés előtt mindkét build belépési pontjának létezését ellenőrzi.
 
 ## Tesztelhetőségi elvek
 
