@@ -154,3 +154,13 @@ describe('Registration and login form templates', () => {
     expect(html).not.toContain('type="password"');
   });
 });
+
+it('describes the available file workflow and links to the account from the public home page', async () => {
+  const router = createAppRouter(createMemoryHistory());
+  await router.push('/');
+  const html = await render(router);
+  expect(html).toContain('feltöltheted és megoszthatod a fájljaidat');
+  expect(html).toContain('href="/app"');
+  expect(html).toContain('href="/register"');
+  expect(html).not.toContain('hamarosan érkezik');
+});

@@ -50,10 +50,6 @@ onBeforeUnmount(() => {
         </span>
         CloudVault
       </a>
-      <span
-        class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 sm:text-sm"
-        >Fejlesztési alap</span
-      >
     </header>
 
     <main class="flex flex-1 flex-col justify-center py-16 sm:py-24">
@@ -61,15 +57,13 @@ onBeforeUnmount(() => {
         <div>
           <p class="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Adattárolás a felhőben</p>
           <h1 class="max-w-xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            A médiáid helye.<br /><span class="text-slate-400">Lépésről lépésre.</span>
+            Fájlok tárolása és megosztása
           </h1>
           <p class="mt-6 max-w-lg text-base leading-7 text-slate-600">
-            A CloudVault személyes képek és videók kezelésére készül. Ez a kezdőoldal az alkalmazás technikai alapját és
-            a szerverkapcsolat állapotát mutatja.
+            A fiókodban feltöltheted és megoszthatod a fájljaidat. A képeket és a támogatott videókat a galériában
+            megnyithatod.
           </p>
-          <p class="mt-4 max-w-lg text-sm leading-6 text-slate-500">
-            Hozz létre fiókot, vagy jelentkezz be. A fájlkezelés hamarosan érkezik.
-          </p>
+          <p class="mt-4 max-w-lg text-sm leading-6 text-slate-500">Regisztrálj, vagy lépj be a Saját fiók gombbal.</p>
           <RouterLink
             to="/register"
             class="mt-7 mr-4 inline-block rounded-xl border border-indigo-200 px-5 py-3 font-semibold text-indigo-600 hover:bg-indigo-50"
@@ -114,13 +108,11 @@ onBeforeUnmount(() => {
               ></span>
               {{ statusLabel }}
             </p>
-            <p class="mt-3 text-sm leading-6 text-slate-500">
+            <p v-if="state !== 'available'" class="mt-3 text-sm leading-6 text-slate-500">
               {{
-                state === 'available'
-                  ? 'Az alap API válaszol. A fájlkezelési funkciók fejlesztés alatt állnak.'
-                  : state === 'error'
-                    ? 'Az alkalmazásszerver átmenetileg nem érhető el, vagy a kapcsolat beállítása ellenőrzést igényel.'
-                    : 'Rövid ellenőrzéssel megvizsgáljuk az alkalmazásszerver elérhetőségét.'
+                state === 'error'
+                  ? 'Az alkalmazásszerver átmenetileg nem érhető el, vagy a kapcsolat beállítása ellenőrzést igényel.'
+                  : 'Rövid ellenőrzéssel megvizsgáljuk az alkalmazásszerver elérhetőségét.'
               }}
             </p>
           </div>
@@ -137,7 +129,7 @@ onBeforeUnmount(() => {
     </main>
 
     <footer class="border-t border-slate-200 py-6 text-xs leading-5 text-slate-500 sm:text-sm">
-      CloudVault · Szakdolgozati projekt · Kezdeti fejlesztési változat
+      CloudVault · Szakdolgozati projekt
     </footer>
   </div>
 </template>
