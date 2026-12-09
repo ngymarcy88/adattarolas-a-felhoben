@@ -63,7 +63,7 @@ Az MI-javaslat szakmai minősége kvalitatív értékelést is igényelhet, de a
 - Minden eredménynél rögzíteni kell a dátumot, commitot, környezetet, tesztadatot, lépéseket, elvárt/tényleges eredményt és bizonyítékot.
 - Az első fejlesztési fázis unit tesztekre korlátozódik; integration vagy e2e teszt nem vezethető be pusztán e metrikák miatt.
 - Csak az M-13 API-válaszidő méréséből kell kizárni a bináris átvitelt. Az M-15–M-18 importkísérlet az átvitelt is méri, kontrollált fájlmérettel és hálózattal.
-- A p95 cél lokális fejlesztői irányérték, nem production SLA.
+- A p95 cél lokális fejlesztői irányérték, nem production SLA. Az M-13 három végpontját 100-100 sikeres mintával mértük. [Futási eredmény](../04_quality/test_report.md#a-fő-api-műveletek-p95-válaszideje--2026-12-08)
 - Egy metric scenario csak akkor sikeres, ha az állapot mellett a számlálók és a tiltott mellékhatások hiánya is igazolt.
 - Nem teljesülő célt és elfogadott eltérést a test reportban vagy verification logban kell dokumentálni; célérték utólag nem írható át bizonyíték nélkül.
 
