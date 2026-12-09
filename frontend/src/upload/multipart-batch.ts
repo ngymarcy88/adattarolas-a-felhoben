@@ -20,6 +20,7 @@ export type MultipartStatus =
   | 'confirming'
   | 'success'
   | 'error'
+  | 'rejected'
   | 'paused'
   | 'needs-file'
   | 'cancelled';
@@ -92,7 +93,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
   const summary = computed(() => ({
     total: state.rows.length,
     success: state.rows.filter((r) => r.status === 'success').length,
-    failed: state.rows.filter((r) => r.status === 'error').length,
+    failed: state.rows.filter((r) => r.status === 'error' || r.status === 'rejected').length,
   }));
   const busy = computed(() => state.running > 0);
   function alive(signal: AbortSignal) {
@@ -413,13 +414,13 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
         name: file.name,
         size: file.size,
         mime: file.type,
-        status: message ? 'error' : 'queued',
+        status: message ? 'rejected' : 'queued',
         progress: 0,
         error: message,
         notice: '',
         retryAt: 0,
       });
-      contexts.set(id, { file, key: key() });
+      if (!message) contexts.set(id, { file, key: key() });
     }
   }
   function start() {
@@ -447,6 +448,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
       state.authRequired ||
       active.has(id) ||
       r.status === 'success' ||
+      r.status === 'rejected' ||
       r.status === 'cancelled' ||
       r.retryAt > Date.now()
     )

@@ -95,3 +95,14 @@ it('disables new selections during logout and shows safe loading/error/retry sta
   expect(html).toMatch(/type="file"[^>]*disabled/);
   f.batch.dispose();
 });
+
+it('keeps the validation reason and offers only cancellation for a locally rejected row', async () => {
+  const f = fixture();
+  f.batch.add([new File([], 'empty.png'), image()]);
+  vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
+  const html = await render();
+  expect(html).toContain('Üres fájl nem tölthető fel.');
+  expect(html).toContain('Végleges megszakítás');
+  expect(html).not.toContain('Folytatás / állapotellenőrzés');
+  f.batch.dispose();
+});

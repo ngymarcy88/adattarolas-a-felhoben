@@ -200,4 +200,4 @@ A processor-retry egyszerre legfeljebb egy kézi kérés; elveszett/megszakadt v
 
 ## Feltöltés folytatási és feldolgozási visszajelzése
 
-Az állapotellenőrzés előbb lekéri a szerverállapotot. Ha maradt feltöltendő adat, és az eredeti fájl nincs a böngészőben, a sor megnevezi a következő lépést. A már teljesen átvett fájl helyi példány nélkül is véglegesíthető. A feltöltőpanelen az eltárolt képfájlok mellett a Feldolgozás ellenőrzése gomb külön mutatja a kiskép és a képadatok állapotát. A sikeres tárolás után is lehet feldolgozási hiba. Az üres fájl kiválasztását a panel elutasítja.
+Az állapotellenőrzés előbb lekéri a szerverállapotot. Ha maradt feltöltendő adat, és az eredeti fájl nincs a böngészőben, a sor megnevezi a következő lépést. A már teljesen átvett fájl helyi példány nélkül is véglegesíthető. A feltöltőpanelen az eltárolt képfájlok mellett a Feldolgozás ellenőrzése gomb külön mutatja a kiskép és a képadatok állapotát. A sikeres tárolás után is lehet feldolgozási hiba. Az üres fájl kiválasztását a panel elutasítja. Az elutasított sor megőrzi a hiba okát, és csak lezárható. A köteg érvényes fájljai külön indíthatók.

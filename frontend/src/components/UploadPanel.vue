@@ -42,6 +42,7 @@ const labels: Record<MultipartStatus, string> = {
   confirming: 'Ellenőrzés és véglegesítés…',
   success: 'Sikeresen feltöltve',
   error: 'Nem sikerült',
+  rejected: 'Feltöltés elutasítva',
   paused: 'Szünetel',
   'needs-file': 'Folytatható feltöltés',
   cancelled: 'Lezárva',
@@ -239,15 +240,16 @@ function reselect(id: string, event: Event) {
             >
               Folytatás / állapotellenőrzés<span v-if="waits(row.retryAt) > 0"> ({{ waits(row.retryAt) }} mp)</span>
             </button>
-            <button
-              type="button"
-              :disabled="disabled || busy || state.authRequired"
-              @click="batch.cancel(row.id)"
-              class="ml-2 rounded-lg border px-3 py-2"
-            >
-              Végleges megszakítás
-            </button>
           </div>
+          <button
+            v-if="['paused', 'error', 'needs-file', 'rejected'].includes(row.status)"
+            type="button"
+            :disabled="disabled || busy || state.authRequired"
+            @click="batch.cancel(row.id)"
+            class="mt-2 rounded-lg border px-3 py-2"
+          >
+            Végleges megszakítás
+          </button>
         </li>
       </ul>
       <p v-if="summary.success" class="mt-4 text-sm text-emerald-800">
