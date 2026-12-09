@@ -64,14 +64,14 @@ it('offers file re-selection and manual continuation after refresh without calli
 it('renders pending confirm independently of ACTIVE success and keeps gallery guidance', async () => {
   const f = fixture();
   f.batch.add([image(), image()]);
-  Object.assign(f.batch.state.rows[0], { status: 'success' });
+  Object.assign(f.batch.state.rows[0], { status: 'success', fileId: id() });
   Object.assign(f.batch.state.rows[1], { status: 'confirming' });
   vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
   const html = await render();
   expect(html).toContain('1 / 2 sikeres');
   expect(html).toContain('Ellenőrzés és véglegesítés…');
   expect(html).toContain('A galéria automatikus frissítést kér.');
-  expect(html).toContain('A kiskép feldolgozási állapotát a galériában követheted.');
+  expect(html).toContain('Feldolgozás ellenőrzése');
   f.batch.dispose();
 });
 it('offers login and explains server recovery after auth loss', async () => {

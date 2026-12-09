@@ -193,6 +193,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     if (!row.transfer) {
       if (!ctx.file) {
         row.status = 'needs-file';
+        row.error = 'Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.';
         return;
       }
       row.status = 'hashing';
@@ -270,6 +271,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     }
     if (!ctx.file) {
       row.status = 'needs-file';
+      row.error = 'Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.';
       return;
     }
     row.status = 'hashing';

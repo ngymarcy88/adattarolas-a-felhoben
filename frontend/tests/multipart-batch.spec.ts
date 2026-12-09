@@ -170,6 +170,7 @@ it('fresh instance restores server imports; missing local bytes never sends a PU
   f.batch.retry(id(50));
   await settled(f);
   expect(f.batch.state.rows[0].status).toBe('needs-file');
+  expect(f.batch.state.rows[0].error).toBe('Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.');
   expect(f.driver).not.toHaveBeenCalled();
   expect(f.hash).not.toHaveBeenCalled();
   expect(f.client.initiate).not.toHaveBeenCalled();
