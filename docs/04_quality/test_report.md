@@ -23,6 +23,16 @@ A friss kimenetek a helyi `szakdoga-data/integration-aa064a9` mappában `closure
 
 Az első vegyes böngészős futtató a frissítőgomb feliratát még a hálózati válasz előtt olvasta. A pontosított várakozással a második futás igazolta mindkét feldolgozási állapotot. A helyi `szakdoga-data/external-uat-2026-11-29/retest-d5ce3f0` mappában megtalálható a két futási kimenet, a három sorra vágott képernyőkép és az öt fájlt tartalmazó új résztvevői ZIP. Ez fejlesztői újrapróba. A célcsoporthoz tartozó emberi résztvevő próbája továbbra is nyitott.
 
+### Az elutasított fájlsor regressziós próbája
+
+A `f7d77e7` frontend-image igazoltan futott az `e6157f8` backenddel, Chrome 158.0.8127.108 alatt. Új szintetikus fiókban együtt választottunk ki egy üres PNG-t és egy használható JPEG-et. A korábbi reprodukcióban a helyben elutasított sor Folytatás gombja a köteget is elindította.
+
+- **PASS – helyi elutasítás.** Az üres fájlnál megmaradt az „Üres fájl nem tölthető fel.” jelzés. A sorban nem volt újraválasztó vagy Folytatás gomb. A Végleges megszakítás csak ezt a sort zárta le. A JPEG várakozó állapotban, 0%-on maradt, felvételi kérés nélkül.
+- **PASS – normál indítás.** A Feltöltés indítása után egyetlen felvételi kérés indult a JPEG-hez, és a fájl megjelent a galériában. Az üres fájlhoz nem indult kérés.
+- **PASS – érvényes, megszakított átvitel.** Új importban a nagy PNG-t szüneteltettük, majd az oldalt újratöltöttük. Az eredeti fájl kiválasztása után a tus HEAD és PATCH értéke egyaránt 327 680 bájt volt. Mindkét PNG egyszer szerepelt a galériában.
+
+A két célzott frontend tesztfájl 34 tesztje sikeres. A fejlesztői böngészős próba futtatója, kimenete és három kivágott képernyőképe a `szakdoga-data/external-uat-2026-11-29/retest-f7d77e7` mappában van.
+
 ## Hat böngészős eset visszaellenőrzése – 2026-12-08
 
 **Verzió és környezet.** Az `aa064a9` alkalmazáskódot az elkülönített `cloudvault-integration-aa064a9` Docker Compose-projektben, PostgreSQL, MinIO, tusd és a feldolgozó worker mellett ellenőriztük. A próbák Playwrightból vezérelt Google Chrome 158.0.8127.108 böngészővel, szintetikus fiókokkal és fájlokkal futottak.
