@@ -31,7 +31,34 @@ A forráskód visszaváltása után az adatbázisban alkalmazott migrációk meg
 2. **Ha az előző verzió kompatibilis a jelenlegi sémával és adatállapottal**, állítsd le a jelenlegi stacket a használt Compose-fájlokkal, kötetek törlése nélkül. Válts az előző teljes SHA-ra a `git switch --detach "$previous_sha"` paranccsal, ahol a `previous_sha` az előkészítéskor feljegyzett commit. Indítsd újra a telepítési parancsokkal, ugyanazzal a projektnévvel és a verzióhoz ellenőrzött konfigurációval. Ellenőrizd a migrációs állapotot, a meglévő fájlok megnyithatóságát, a kvótát és a folyamatban maradt importok állapotát. Ezután ismételd meg a szintetikus próbát.
 3. **Ha a séma vagy az adatállapot nem kompatibilis, illetve egy migráció részben futott le**, tartsd zárva az írásokat. Válassz kipróbált előre javító migrációt, vagy állítsd helyre a kiadás előtti PostgreSQL-, MinIO- és szükség esetén tus-mentést egy külön projekt üres köteteibe, eltérő hostportokon. A visszaállított környezetet az előző verzióval ellenőrizd. Éles átváltás előtt rendezd a mentés óta létrejött változásokat, mert azok a korábbi állapotban nem jelennek meg. A `migrate resolve` csak a migrációs előzményt jelöli, ezért a tényleges SQL- és adatállapot rendezését előbb igazolni kell. [Prisma v7 helyreállítási útmutató](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/patching-and-hotfixing)
 
-A két CI-commitcsoport között a Prisma-migrációs fájlok és a séma változatlanok. Ez a konkrét kiadás forrásszintű ellenőrzése. A mentésből végzett teljes visszaállítás próbája külön üzemeltetési ellenőrzés. [Incidens-runbook](../05_security_ops/runbook.md)
+A két CI-commitcsoport között a Prisma-migrációs fájlok és a séma változatlanok. Ez a konkrét kiadás forrásszintű ellenőrzése. A mentésből visszaállítás helyi próbája az `e0b6dd9` és az `aa064a9` verziópáron sikeres volt. [A visszaállítás tesztriportja](../04_quality/test_report.md#compose-verzióvisszaváltás-és-mentésből-helyreállítás--2026-12-08) [Incidens-runbook](../05_security_ops/runbook.md)
+
+### Helyi Compose-mentés és helyreállítás
+
+Ezzel az eljárással leállított helyi Compose-példány teljes névvel ellátott kötetei menthetők. A PostgreSQL, a MinIO és a tusd ugyanahhoz az állapothoz tartozzon. Rögzítsd a futó infrastruktúra-image-ek azonosítóit, és a fizikai visszaállításhoz ugyanazokat az image-eket használd. A mentéshez tartozó konfigurációt és hozzáférési adatokat védett helyen őrizd.
+
+1. Az eredeti projektben az indításkor használt Compose-fájlokkal futtasd a `docker compose … stop` parancsot. A kötetek mentése előtt ellenőrizd a `docker ps` kimenetében, hogy a projekthez tartozó összes konténer leállt. A `docker volume inspect` Compose-projektcímkéje egyezzen a mentendő projekttel.
+2. Futtasd az alábbi Bash-parancsokat mindhárom kötethez. A `source_volume` a pontos forráskötet, az `archive` a hozzá rendelt tar-fájl útvonala. A mentést bináris adatfolyamként kezeld. Az archívumlistában lehetnek belső objektumazonosítók, ezért az ellenőrzés kimenetét irányítsd el.
+
+```bash
+docker run --rm --entrypoint tar -v "$source_volume:/snapshot:ro" postgres:17.9-bookworm \
+  -C /snapshot -cpf - . > "$archive"
+tar -tf "$archive" >/dev/null
+sha256sum "$archive" > "$archive.sha256"
+```
+
+3. A visszaállítási projektet az előző alkalmazásverzióhoz tartozó Compose-leírással és kizárólag neki szánt környezettel készítsd elő a `docker compose … create --no-build` paranccsal. A célprojektnek saját kötetek kellenek. A konténereket hagyd leállítva. Ha a két környezet egyszerre fut, külön loopback portokra és azokhoz igazított konfigurációra van szükség.
+4. Ellenőrizd a célkötet Compose-projektcímkéjét, majd mindegyik archívumot a saját, üres célkötetébe csomagold ki. A `target_volume` a pontos célkötet.
+
+```bash
+sha256sum --check "$archive.sha256"
+docker run --rm -i --entrypoint /bin/sh -v "$target_volume:/snapshot" postgres:17.9-bookworm \
+  -ec 'test -z "$(ls -A /snapshot)" && tar --numeric-owner -xpf - -C /snapshot' < "$archive"
+```
+
+5. Indítsd el a visszaállított projektet az előző verzióra azonosított image-ekkel. Ellenőrizd a migrációk állapotát, az API-n olvasott kvótát, a képadatokat és a MinIO-ból letöltött eredeti és kiskép ellenőrzőösszegét. Ha a mentésben aktív tus átvitel volt és még érvényes, ellenőrizd a visszakapott offsetet és a folytatás utáni fájlhash-t.
+
+A mentési időpont után keletkezett változásokat külön kell felmérni. A migrációt nem visszafelé futtatjuk. A külön projekt a mentéskori adatállapotból indul.
 
 ## További átadási anyagok
 
