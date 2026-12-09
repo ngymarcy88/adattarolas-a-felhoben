@@ -170,6 +170,7 @@ it('fresh instance restores server imports; missing local bytes never sends a PU
   f.batch.retry(id(50));
   await settled(f);
   expect(f.batch.state.rows[0].status).toBe('needs-file');
+  expect(f.batch.state.rows[0].error).toBe('Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.');
   expect(f.driver).not.toHaveBeenCalled();
   expect(f.hash).not.toHaveBeenCalled();
   expect(f.client.initiate).not.toHaveBeenCalled();
@@ -387,5 +388,30 @@ it('terminal cancel cannot exceed the global two-operation budget', async () => 
   expect(f.batch.state.running).toBe(2);
   releases.forEach((r) => r());
   await settled(f);
+  f.batch.dispose();
+});
+
+it('keeps a locally rejected file from queuing itself or starting a waiting file', async () => {
+  const f = fixture();
+  f.batch.add([new File([], 'empty.png', { type: 'image/png' }), image()]);
+  const [rejected, waiting] = f.batch.state.rows;
+  expect(f.batch.summary.value.failed).toBe(1);
+
+  f.batch.retry(rejected.id);
+  f.batch.attach(rejected.id, image());
+  expect(rejected.status).toBe('rejected');
+  expect(rejected.error).toBe('Üres fájl nem tölthető fel.');
+  expect(waiting.status).toBe('queued');
+  await f.batch.cancel(rejected.id);
+  await settled(f);
+  expect(rejected.status).toBe('cancelled');
+  expect(waiting.status).toBe('queued');
+  expect(f.client.createImport).not.toHaveBeenCalled();
+  expect(f.driver).not.toHaveBeenCalled();
+
+  f.batch.start();
+  await settled(f);
+  expect(waiting.status).toBe('success');
+  expect(f.client.initiate).toHaveBeenCalledTimes(1);
   f.batch.dispose();
 });

@@ -64,14 +64,14 @@ it('offers file re-selection and manual continuation after refresh without calli
 it('renders pending confirm independently of ACTIVE success and keeps gallery guidance', async () => {
   const f = fixture();
   f.batch.add([image(), image()]);
-  Object.assign(f.batch.state.rows[0], { status: 'success' });
+  Object.assign(f.batch.state.rows[0], { status: 'success', fileId: id() });
   Object.assign(f.batch.state.rows[1], { status: 'confirming' });
   vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
   const html = await render();
   expect(html).toContain('1 / 2 sikeres');
   expect(html).toContain('Ellenőrzés és véglegesítés…');
   expect(html).toContain('A galéria automatikus frissítést kér.');
-  expect(html).toContain('A kiskép feldolgozási állapotát a galériában követheted.');
+  expect(html).toContain('Feldolgozás ellenőrzése');
   f.batch.dispose();
 });
 it('offers login and explains server recovery after auth loss', async () => {
@@ -93,5 +93,16 @@ it('disables new selections during logout and shows safe loading/error/retry sta
   expect(html).toContain('Importok betöltése…');
   expect(html).toContain('Nem ellenőrizhető.');
   expect(html).toMatch(/type="file"[^>]*disabled/);
+  f.batch.dispose();
+});
+
+it('keeps the validation reason and offers only cancellation for a locally rejected row', async () => {
+  const f = fixture();
+  f.batch.add([new File([], 'empty.png'), image()]);
+  vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
+  const html = await render();
+  expect(html).toContain('Üres fájl nem tölthető fel.');
+  expect(html).toContain('Végleges megszakítás');
+  expect(html).not.toContain('Folytatás / állapotellenőrzés');
   f.batch.dispose();
 });

@@ -12,6 +12,27 @@
 
 A friss kimenetek a helyi `szakdoga-data/integration-aa064a9` mappában `closure-*` néven találhatók. A kvótasáv első próbálkozásánál a szintetikus fiókok gyors egymásutánja 429-es belépési választ okozott. Kivárás után az E06 a saját fiókjával végigfutott. A 30 esetből a 18 unit, továbbá az I02, I04 és I05 a repó meglévő parancsaival ismételhető. Az I01, I03, I06 és az E01–E06 fejlesztői automatizált ismétlése helyi futtatókkal történt, a repóban a dokumentált lépések érhetők el. A független felhasználói próba eredménye és a v1.2 darabszámainak SZD II-es alkalmazása továbbra is nyitott. [Követelményforrások](../../SKILL.md)
 
+## Feltöltési visszajelzések böngészős újrapróbája – 2026-12-09
+
+**Környezet.** A `d5ce3f0` frontend-image az `e6157f8` backenddel futott a meglévő elkülönített Compose-projektben PostgreSQL, MinIO, tusd és a worker mellett. A fejlesztői technikai újrapróba Playwrightból vezérelt Chrome 158.0.8127.108 alatt, új szintetikus fiókokkal történt. A kiinduló, külön chatben futtatott AI-próba a felületből nem tudta igazolni a buildazonosítót.
+
+| Eset | Bemenet és elvárt eredmény | Tényleges eredmény |
+|---|---|---|
+| 1. Folytatás oldalfrissítés után | `resume.png` és `no-capture-date.png`. A nagy fájl szüneteltetése, újratöltés és állapotellenőrzés fájl nélkül. A felület kérje az eredeti fájlt. Újraválasztás után folytatódjon az átvitel. | **PASS.** A sor a fájl nélküli kattintásra megjelenítette a „Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.” üzenetet. Ekkor nem indult PATCH. Újraválasztás után a tus HEAD és PATCH értéke egyaránt 327 680 bájt volt. Mindkét kép egyszer szerepelt a galériában. |
+| 2. Vegyes köteg és feldolgozási állapot | Ép `with-capture-date.jpg`, csonka `truncated.png` és 0 bájtos `empty.png`. Az első kettő tárolható. A képfeldolgozás eredménye közvetlenül elérhető a sorból, az üres fájl elutasítandó. | **PASS.** A panel két sikeres feltöltést és egy hibát jelzett. A csonka kép sorában a kiskép sérülése és a képadatok hibája is látszott. Az ép JPEG mindkét feldolgozója elkészült, a letöltött eredeti SHA-256 összege egyezett. Az üres fájl már kiválasztáskor hibajelzést kapott, nem indult hozzá felvételi kérés és nem jelent meg a galériában. |
+
+Az első vegyes böngészős futtató a frissítőgomb feliratát még a hálózati válasz előtt olvasta. A pontosított várakozással a második futás igazolta mindkét feldolgozási állapotot. A helyi `szakdoga-data/external-uat-2026-11-29/retest-d5ce3f0` mappában megtalálható a két futási kimenet, a három sorra vágott képernyőkép és az öt fájlt tartalmazó új résztvevői ZIP. Ez fejlesztői újrapróba. A célcsoporthoz tartozó emberi résztvevő próbája továbbra is nyitott.
+
+### Az elutasított fájlsor regressziós próbája
+
+A `f7d77e7` frontend-image igazoltan futott az `e6157f8` backenddel, Chrome 158.0.8127.108 alatt. Új szintetikus fiókban együtt választottunk ki egy üres PNG-t és egy használható JPEG-et. A korábbi reprodukcióban a helyben elutasított sor Folytatás gombja a köteget is elindította.
+
+- **PASS – helyi elutasítás.** Az üres fájlnál megmaradt az „Üres fájl nem tölthető fel.” jelzés. A sorban nem volt újraválasztó vagy Folytatás gomb. A Végleges megszakítás csak ezt a sort zárta le. A JPEG várakozó állapotban, 0%-on maradt, felvételi kérés nélkül.
+- **PASS – normál indítás.** A Feltöltés indítása után egyetlen felvételi kérés indult a JPEG-hez, és a fájl megjelent a galériában. Az üres fájlhoz nem indult kérés.
+- **PASS – érvényes, megszakított átvitel.** Új importban a nagy PNG-t szüneteltettük, majd az oldalt újratöltöttük. Az eredeti fájl kiválasztása után a tus HEAD és PATCH értéke egyaránt 327 680 bájt volt. Mindkét PNG egyszer szerepelt a galériában.
+
+A két célzott frontend tesztfájl 34 tesztje sikeres. A fejlesztői böngészős próba futtatója, kimenete és három kivágott képernyőképe a `szakdoga-data/external-uat-2026-11-29/retest-f7d77e7` mappában van.
+
 ## Hat böngészős eset visszaellenőrzése – 2026-12-08
 
 **Verzió és környezet.** Az `aa064a9` alkalmazáskódot az elkülönített `cloudvault-integration-aa064a9` Docker Compose-projektben, PostgreSQL, MinIO, tusd és a feldolgozó worker mellett ellenőriztük. A próbák Playwrightból vezérelt Google Chrome 158.0.8127.108 böngészővel, szintetikus fiókokkal és fájlokkal futottak.

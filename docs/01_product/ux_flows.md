@@ -197,3 +197,7 @@ A processor-retry egyszerre legfeljebb egy kézi kérés; elveszett/megszakadt v
 - [x] **A téves fájl újraválasztása után felesleges várakozás** (2026-11-23). Korábban a helyes fájl kiválasztása után is 60 másodpercig tiltva maradt a folytatás. A kliens most a várakozást a Retry-After fejléc vagy a 429-es válasz alapján alkalmazza. Tartalmi eltérésnél a helyes fájl kiválasztása után azonnal folytatható ugyanaz a feltöltés. Ezt helyi böngészőben is ellenőriztük.
 
 - [x] **Általános fájltárolás és biztonságos előnézet** (2026-11-23). Képek mellett általános fájlok is felvehetők ugyanabba a folytatható importba. A képként fel nem ismert fájl semleges ikont kap, előnézet helyett letölthető. A sérült képnél külön üzenet jelenik meg, az eredeti fájl letölthető. A kiskép és az eredeti képelőnézet csak a támogatott képekhez készül. Az előnézeti korlátoktól függetlenül minden feltöltésre érvényes a név-, méret-, jogosultság- és kvótaellenőrzés.
+
+## Feltöltés folytatási és feldolgozási visszajelzése
+
+Az állapotellenőrzés előbb lekéri a szerverállapotot. Ha maradt feltöltendő adat, és az eredeti fájl nincs a böngészőben, a sor megnevezi a következő lépést. A már teljesen átvett fájl helyi példány nélkül is véglegesíthető. A feltöltőpanelen az eltárolt képfájlok mellett a Feldolgozás ellenőrzése gomb külön mutatja a kiskép és a képadatok állapotát. A sikeres tárolás után is lehet feldolgozási hiba. Az üres fájl kiválasztását a panel elutasítja. Az elutasított sor megőrzi a hiba okát, és csak lezárható. A köteg érvényes fájljai külön indíthatók.

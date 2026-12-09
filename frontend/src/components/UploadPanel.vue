@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import UploadProcessingStatus from './UploadProcessingStatus.vue';
 import { createMultipartBatch, type MultipartStatus } from '../upload/multipart-batch';
 const props = defineProps<{ ownerId: string; disabled?: boolean }>();
 const emit = defineEmits<{ busy: [value: boolean]; completed: [ownerId: string] }>();
@@ -41,6 +42,7 @@ const labels: Record<MultipartStatus, string> = {
   confirming: 'Ellenőrzés és véglegesítés…',
   success: 'Sikeresen feltöltve',
   error: 'Nem sikerült',
+  rejected: 'Feltöltés elutasítva',
   paused: 'Szünetel',
   'needs-file': 'Folytatható feltöltés',
   cancelled: 'Lezárva',
@@ -191,7 +193,15 @@ function reselect(id: string, event: Event) {
           <p v-if="row.transfer" class="text-xs text-slate-500">
             Határidő: {{ new Date(row.transfer.expiresAt).toLocaleString('hu-HU') }}
           </p>
-          <p v-if="row.error" role="alert" class="mt-2 text-sm text-red-700">{{ row.error }}</p>
+          <p v-if="row.error" :id="`resume-message-${row.id}`" role="alert" class="mt-2 text-sm text-red-700">
+            {{ row.error }}
+          </p>
+          <UploadProcessingStatus
+            v-if="row.status === 'success' && row.fileId && row.mime.startsWith('image/')"
+            :key="row.fileId"
+            :file-id="row.fileId"
+            :disabled="disabled || state.authRequired"
+          />
           <button
             v-if="row.status === 'cancelled' && row.transfer?.tusStaged && row.transfer.cleanupState === 'PENDING'"
             type="button"
@@ -218,6 +228,7 @@ function reselect(id: string, event: Event) {
               :id="`resume-${row.id}`"
               type="file"
               :disabled="disabled || state.authRequired || busy"
+              :aria-describedby="row.error ? `resume-message-${row.id}` : undefined"
               @change="reselect(row.id, $event)"
             />
             <button
@@ -229,20 +240,21 @@ function reselect(id: string, event: Event) {
             >
               Folytatás / állapotellenőrzés<span v-if="waits(row.retryAt) > 0"> ({{ waits(row.retryAt) }} mp)</span>
             </button>
-            <button
-              type="button"
-              :disabled="disabled || busy || state.authRequired"
-              @click="batch.cancel(row.id)"
-              class="ml-2 rounded-lg border px-3 py-2"
-            >
-              Végleges megszakítás
-            </button>
           </div>
+          <button
+            v-if="['paused', 'error', 'needs-file', 'rejected'].includes(row.status)"
+            type="button"
+            :disabled="disabled || busy || state.authRequired"
+            @click="batch.cancel(row.id)"
+            class="mt-2 rounded-lg border px-3 py-2"
+          >
+            Végleges megszakítás
+          </button>
         </li>
       </ul>
       <p v-if="summary.success" class="mt-4 text-sm text-emerald-800">
         A sikeres fájlok tárolása véglegesítve. A galéria automatikus frissítést kér. Ha a lista lekérése hibázik,
-        használd a Lista frissítése gombot. A kiskép feldolgozási állapotát a galériában követheted.
+        használd a Lista frissítése gombot. A képek feldolgozását a fájlsorban ellenőrizheted.
       </p>
     </div>
     <p v-if="state.authRequired" role="alert" class="mt-4 text-sm text-red-700">
