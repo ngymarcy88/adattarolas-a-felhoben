@@ -1,59 +1,34 @@
-# Dokumentációs index
+# CloudVault – dokumentációs index
 
-## Repository státusz
+A 2026. december 15-i áttekintés alapja a [80e1ae5 alkalmazásverzió](https://github.com/ngymarcy88/adattarolas-a-felhoben/tree/80e1ae56516accbcfd0226e5c2eddb39d9506cdf). A korábbi mérések saját verziószámmal szerepelnek a [minőségügyi összefoglalóban](04_quality/README.md).
 
-A repository kezdeti technikai alapot tartalmaz: Vue/NestJS scaffold, npm workspaces és lockfile, központi konfiguráció, publikus health endpoint, Prisma-séma/kezdeti migráció és PostgreSQL–MinIO Docker Compose. Backend auth és a regisztráció/login/védett frontend fiókoldal implementált, unit/template bizonyítékokkal. Feltöltés, import és feldolgozás még nincs implementálva; CI/CD sincs. A valódi DB-s és böngészős auth-elfogadás még nyitott. A futtatási eredmények és a kézi környezetpróba állapotát a [tesztriport](04_quality/test_report.md) rögzíti; a többi dokumentum célállapotát nem szabad kész funkciónak tekinteni.
+## Kipróbálás helyben
 
-## Szakdolgozati kézirat
+1. Kövesd a [README Quickstartját](../README.md). A kis képek bájtpontos folytatásához az alap Compose-fájl mellé válaszd a [tus kiegészítést](../docker-compose.tus-poc.yaml).
+2. Regisztrálj külön tesztfiókot. Indíts kötegben két 5 MiB alatti PNG-t. Lassított kapcsolaton szüneteltesd a nagyobbat, frissítsd az oldalt, nyisd meg a korábbi importot, majd válaszd ki újra az eredeti fájlt. A folytatás a szerver által igazolt pozícióból indul.
+3. A galériában ellenőrizd a kisképet, a képadatokat és az eredeti letöltését. A két feldolgozó külön tartós feladatot kap. A tárolás sikere mellett a feldolgozás hibája is megjelenhet. MP4 és WebM esetén a tulajdonos az eredetit játszhatja le, ha a böngésző támogatja a kodeket.
+4. Figyeld meg a használt, foglalt és teljes tárhelyet. Készíts időkorlátos megosztást, helyezd a fájlt a Kukába, majd állítsd vissza. A Kuka megőrzi a kvótaterhelést. A 30 napon belüli visszaállítás után új megosztási link kell.
 
-[Hatfejezetes kézirat v2 – 2026. november 10.](thesis_draft.md) · [PDF v2](../CloudVault_szakdolgozat_draft_v2.pdf) · [Korábbi PDF v1](../CloudVault_szakdolgozat_draft_v1.pdf).
+## Ellenőrzés és üzemeltetés
 
-## Követelménybaseline és szerződések
+- [Tesztek és mérések](04_quality/README.md) · [Tesztriport](04_quality/test_report.md) · [CI-futások](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/workflows/tests.yml)
+- [Buildcsomag, telepítés és verzió-visszaváltás](06_release/README.md) · [Üzemeltetési kézikönyv](05_security_ops/runbook.md) · [Metrikák](05_security_ops/observability.md)
+- [Fenyegetések](05_security_ops/threat_model.md) · [Adatvédelem és licencek](05_security_ops/privacy_licensing.md)
 
-A [terv](plan.md), [mérföldkövek](milestones.md) és a gyökérbeli [SKILL.md](../SKILL.md) a 2026. októberi követelménybaseline-t rögzítik: teljes alkalmazás, folytatható kötegelt import, két verziózott képfeldolgozó tartós állapottal és recoveryvel, valamint mérési/UX/dolgozati bizonyíték. A termék-MI opcionális, ezeken kívül áll.
+## Követelmények és szerződések
 
-A részletes scope, API, adatmodell, traceability, C4 és ADR-ek egy része még a júliusi storage-baseline-t írja le. A high-level frissítés nem jelenti e szerződések teljes egyeztetését. A single-PUT-only, thumbnail-Later és végleges unit-only feltételeket az októberi cél felülírja; az érintett implementáció előtt célzott szerződésfrissítés szükséges a roadmap SZD2-0 kapuja szerint. Az eredeti biztonsági és elszámolási invariánsokat meg kell őrizni.
+A [terv](plan.md) és a [mérföldkövek](milestones.md) a fejlesztés céljait és történetét rögzítik. A megvalósítás ellenőrzéséhez az adott verzió tesztriportját használd.
 
-## Kanonikus források
+- [API](03_design/api.md) · [Adatmodell és életciklus](03_design/data_model.md) · [Hibakezelés](03_design/error_handling.md) · [Követelmények és tesztek kapcsolata](03_design/traceability.md)
+- [MI-eszközök a fejlesztésben](07_ai/ai_manifest.md) · [Feladatnapló](07_ai/prompt_log.md) · [Ellenőrzési napló](07_ai/verification_log.md)
 
-| Terület | Source of truth |
-|---|---|
-| High-level szakdolgozati irány | [plan.md](plan.md) |
-| Roadmap, státusz és evidence | [milestones.md](milestones.md) |
-| Korábbi Core MVP és MVP+ acceptance criteria; SZD2-egyeztetés szükséges | [scope_contract.md](01_product/scope_contract.md) |
-| Technikai döntések | [ADR-index](02_architecture/adr/README.md) |
-| API-szerződés | [api.md](03_design/api.md) |
-| Adatmodell és lifecycle | [data_model.md](03_design/data_model.md) |
-| Hibaszerződés | [error_handling.md](03_design/error_handling.md) |
-| Pillér–story–interface–teszt kapcsolat | [traceability.md](03_design/traceability.md) |
-| AI-asszisztált fejlesztés evidence | [AI Manifest](07_ai/ai_manifest.md), [Prompt Log](07_ai/prompt_log.md), [Verification Log](07_ai/verification_log.md) |
-
-## Dokumentumtérkép és állapot
-
-| Terület | Tartalom | Státusz |
-|---|---|---|
-| [01_product](01_product/README.md) | Vision, scope, capability, metrics és UX | Metrics frissítve; a többi részletes szerződés célzottan egyeztetendő |
-| [02_architecture](02_architecture/README.md) | C4, quality attributes és ADR-001–ADR-012 | Korábbi baseline, import/processing/derived-kvóta egyeztetendő |
-| [03_design](03_design/README.md) | API, adatmodell, lifecycle, error és traceability | Korábbi baseline, import/processing szerződésekkel bővítendő |
-| [04_quality](04_quality/README.md) | Unit-first stratégia és őszinte teszt baseline | Jest/Vitest unit runnerek; tényleges eredmények a tesztriportban |
-| [05_security_ops](05_security_ops/README.md) | Threat, privacy, planned runbook és observability | Health/request ID/error alap implementált; további kontrollok tervezettek |
-| [06_release](06_release/README.md) | Demo, release notes és self-assessment | Placeholder a futtatható termékig |
-| [07_ai](07_ai/ai_manifest.md) | AI-eszközök, promptok és verifikáció | Aktív történeti evidence |
-
-## Product dokumentumok
+## Termékdokumentumok
 
 - [Termékvízió](01_product/vision.md)
 - [Core MVP scope contract](01_product/scope_contract.md)
 - [Capability map](01_product/capability_map.md)
 - [Termékmetrikák](01_product/metrics.md)
 - [Fő UX-folyamatok](01_product/ux_flows.md)
-
-A korábbi termékdokumentumok Core MVP/MVP+/Later felosztása célzottan frissítendő:
-
-- **Kötelező SZD2 cél:** a hat storage user story mellett folytatható képköteg-import, két képfeldolgozó, restart recovery és reprodukálható bizonyítás.
-- **MVP+:** opcionális, kép-only, human-in-the-loop MI-metaadat-javaslat.
-- **Későbbi bővítések:** nagyvideós multipart a képimporton túl, cloud, transzkódolás és offline előkészítés.
-- **Külön minőségi fázis:** integration/contract/e2e és CI tervezett, engedélyezési kapuval; a végső rubric alkalmazása egyeztetendő.
 
 ## Architektúra és döntések
 
@@ -63,29 +38,6 @@ A korábbi termékdokumentumok Core MVP/MVP+/Later felosztása célzottan friss�
 - [Quality Attributes](02_architecture/quality_attributes.md)
 - [ADR-index](02_architecture/adr/README.md)
 
-Az alkalmazásba tervezett MI-funkció és az AI-asszisztált fejlesztés külön fogalom. A termék-MI az ADR-012 szerinti opcionális MVP+ képesség; a fejlesztési AI bizonyítékai a `07_ai` területen maradnak.
+## Kéziratarchívum
 
-## Design, quality és security
-
-- [API contract](03_design/api.md)
-- [Data model és state machine](03_design/data_model.md)
-- [Error handling](03_design/error_handling.md)
-- [Traceability matrix](03_design/traceability.md)
-- [Test strategy](04_quality/test_strategy.md)
-- [Test report baseline](04_quality/test_report.md)
-- [Threat model](05_security_ops/threat_model.md)
-- [Privacy és licensing](05_security_ops/privacy_licensing.md)
-- [Planned runbook](05_security_ops/runbook.md)
-- [Observability: implementált alap és terv](05_security_ops/observability.md)
-
-## Státuszszabály
-
-- „Accepted” ADR tervezési döntést jelent, nem implementációt.
-- „Planned” API vagy entitás nem állítható futó contractnak.
-- Test report csak ténylegesen futtatott parancsot és eredményt nevezhet PASS-nak.
-- Quickstart csak kipróbált parancsot tartalmazhat.
-- Minden fontos AI-asszisztált változás append-only Prompt Log és Verification Log bejegyzést kap.
-
-## Első thumbnail-szerződés – 2026-10-29, csak terv
-
-[ADR-016](02_architecture/adr/ADR-016-thumbnail-processing.md) → [adatmodell és derived accounting](03_design/data_model.md#első-thumbnail-processor--tervezett-szerződés-2026-10-29) → [tervezett API](03_design/api.md#első-thumbnail-processor-api--implementált-2026-10-31). Sharp választott, nincs telepítés/séma/runtime. A felső, kezdeti scaffold-pillanatkép nem e szerződés futási bizonyítéka; az aktuális implementált upload/galéria és szerzői próbák a README-ben/tesztriportban követhetők.
+A [novemberi kézirat](thesis_draft.md), a [PDF v2](../CloudVault_szakdolgozat_draft_v2.pdf) és a [PDF v1](../CloudVault_szakdolgozat_draft_v1.pdf) korábbi munkaváltozatok. A leadási példány külön készül.
