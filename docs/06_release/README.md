@@ -8,7 +8,7 @@ A `062c8c8c7774270c886925d82ecc23a6938dbf3e` commit a CI alább hivatkozott, ell
 
 1. Jegyezd fel a kiadási és az utolsó működő commit teljes SHA-ját, az alkalmazott Compose-fájlokat és a projekt nevét. Meglévő környezet frissítésénél tartsd meg ugyanazt a projektnevet, konfigurációt és köteteket. Először nézd át a két commit közötti migrációkat és konfigurációs változásokat.
 2. Meglévő adatoknál a váltás előtt állítsd le az írásokat. Készíts azonos állapothoz tartozó PostgreSQL- és MinIO-mentést, tus használatakor a staging-kötetről is. A mentéshez tartsd meg elkülönítve a visszaállításhoz szükséges konfigurációt. A mentés olvashatóságát és a visszaállítás menetét külön környezetben ellenőrizd. Azonos telepítés frissítésekor a korábbi stack leállításához ugyanazokat a Compose-fájlokat használd.
-3. Tiszta checkoutban válts a kiválasztott commitra, és indítsd a stacket. A példa WSL Bashból, a gyökérből fut, és a tus overlayt használja. Új telepítésnél az env-inicializáló létrehozza a konfigurációt, meglévőnél megőrzi.
+3. Tiszta checkoutban válts a kiválasztott commitra, és indítsd a stacket. A parancsokat a repó gyökerében futtasd a tus kiegészítéssel. A Docker előkészítését a Quickstart ismerteti [Linuxhoz](../../README.md#linux-docker-engine-nel), [macOS-hez Colimával](../../README.md#macos-colimával) és [Windows alatt WSL-hez](../../README.md#windows-és-wsl). Új telepítésnél az env-inicializáló létrehozza a konfigurációt, meglévőnél megőrzi.
 
 ```bash
 release_sha=062c8c8c7774270c886925d82ecc23a6938dbf3e
