@@ -146,3 +146,11 @@ Az npm jelentése a függőségi érintettséget igazolja. A konkrét sérülék
 A NestJS Express adapter `11.2.12`-re frissült, így a Multer `2.5.0`-ra váltott. A szülőcsomagok meglévő verziótartományán belül a lockfile a `body-parser@2.4.0`, `cross-spawn@7.1.2`, `fast-uri@3.1.9` és `terser@5.51.4` verziókra frissült. Az `effect@3.22.1` felülbírálása csak az `@prisma/config@7.10.1` függőségére vonatkozik. A Prisma főverziója és az adatbázisséma változatlan. A felülbírálás eltávolítható, ha a Prisma kiadása már javított Effect-verziót használ. [Prisma upstream követés](https://github.com/prisma/orm/issues/31125)
 
 A frissített lockfile helyi auditja a produkciós függőségeknél **0 találatot** adott. A teljes vizsgálat **19 mérsékelt, 0 magas és 0 kritikus** besorolást adott, így a magas küszöb 0 kilépési kóddal teljesült. A fennmaradó jelzések a Jest és a Nest CLI eszközláncában lévő `glob` és `minimatch` csomagokra vezethetők vissza. Ezek javítása külön eszközlánc-frissítést és kompatibilitási ellenőrzést igényel. A küszöb a teljes lockfile-on változatlanul érvényes.
+
+### Függőségi javítás – 2026-12-16
+
+A [#85 első auditja](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/49917160509) 20 mérsékelt és 1 kritikus találatot jelzett. A frontend a [Vite fejlesztői szerverét érintő jelzés](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) miatt 8.3.4-ről 8.3.8-ra frissült. A lockfile a semver érintett példányait 6.3.2-re és 7.8.6-ra emeli.
+
+A Nest CLI 11.0.24 pontosan a glob 13.0.6-ot kéri, és a Jest eszközláncában is régebbi verziók szerepelnek. A gyökérben a glob feloldását 14.0.9-re, a test-exclude 7.0.2 közvetlen minimatch függőségét 11.0.13-ra rögzítettük. Mindkét felülbírálás átlépi a szülő által kért főverziót. A CLI, Jest vagy test-exclude frissítésekor vizsgáld meg, hogy a két szabály elhagyható-e. Ellenőrizd a tiszta telepítést, a függőségi fát, a fájlkiválasztást, a teszteket, a buildet és mindkét auditot.
+
+WSL alatt Node 22.23.2 és npm 10.9.8 mellett mindkét audit 0 találatot jelzett. A küszöb változatlan. A test-exclude szinkron és aszinkron fájlkiválasztása ugyanazt a 26 TypeScript-fájlt adta a frontend forráskönyvtárából.

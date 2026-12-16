@@ -14,13 +14,94 @@ A kötelező SZD2 cél a teljes alkalmazás, a folytatható kötegelt képimport
 
 ## Előfeltételek
 
+Válaszd ki a gépedhez tartozó előkészítést, majd folytasd a [közös indítással](#közös-indítás). A felhasználói próbához a kis képek folytatását is támogató **tus** változatot válaszd.
+
+- [Linux Docker Engine-nel](#linux-docker-engine-nel)
+- [macOS Colimával](#macos-colimával)
+- [Windows és WSL](#windows-és-wsl)
+
+### Közös követelmények
+
 - Node.js 22.23.2 (`.nvmrc`) az egyszeri env-generáláshoz. npm 10 vagy újabb csak a helyi Node fejlesztési/tesztelési módhoz kell. A `package.json` kompatibilis Node 24 ágat is enged.
-- Docker Engine/Desktop és Docker Compose v2.20+; Linux konténerekkel. Windows/WSL esetén a Docker Desktop fusson, és az adott WSL-disztribúcióhoz legyen Docker-integráció.
+- Git, Linux-konténereket futtató Docker, Docker Compose v2.20 vagy újabb és Buildx.
 - Szabad lokális 3000, 5173, 5432, 9000 és 9001 port; internet az első dependency/image/source letöltéshez.
 
 A MinIO a biztonsági javítást tartalmazó, pontos upstream commitból épül, mert ez a kiadás forrásként érhető el. A buildhez nem kell helyi Go-telepítés; Docker végzi. Az első `docker compose up -d --build --wait` több perc lehet, a későbbi indítás cache-elt. Ez lokális fejlesztői környezet, nem cloud deployment. Részletek: [ADR-013](docs/02_architecture/adr/ADR-013-local-foundation.md).
 
+### Linux Docker Engine-nel
+
+Telepítsd a [Docker Engine-t a disztribúciódhoz tartozó útmutató szerint](https://docs.docker.com/engine/install/). A Docker CLI mellett a Compose és a Buildx bővítmény is kell. Például Ubuntu alatt az [Ubuntu telepítési útmutató](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository) szerinti hivatalos Docker APT-tároló beállítása után, systemd-t használó gépen:
+
+```bash
+sudo apt update
+sudo apt install git docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl start docker
+docker version
+```
+
+Ha a kliens nem éri el a Docker socketet, ellenőrizd a szolgáltatást a `systemctl status docker` paranccsal és a [felhasználói hozzáférést](https://docs.docker.com/engine/install/linux-postinstall/). A `docker` csoport rendszergazdai szintű jogosultságot ad. A további parancsok működő, saját felhasználóval elérhető Docker-környezetet feltételeznek.
+
+### macOS Colimával
+
+A [Colima](https://colima.run/docs/installation/) Linux virtuális gépében fut a Docker Engine. A parancsokat a Mac termináljában add ki. [Homebrew](https://brew.sh/) és Git mellett az első telepítéshez futtasd:
+
+```bash
+brew install colima docker docker-compose docker-buildx
+```
+
+Ha nincs megfelelő Node.js a gépen, a 22-es ágat Homebrew-val is telepítheted. A második sor az aktuális terminálban teszi elérhetővé.
+
+```bash
+brew install node@22
+export PATH="$(brew --prefix node@22)/bin:$PATH"
+```
+
+Indítsd el az alapértelmezett Colima-profilt Docker futtatókörnyezettel. A 4 virtuális CPU és 8 GiB memória [példabeállítás](https://github.com/abiosoft/colima#customizing-the-vm) a forrásból fordított MinIO-hoz. A gép erőforrásaihoz igazíthatod. Meglévő Docker-profilnál elég a `colima start`.
+
+```bash
+colima start --runtime docker --cpu 4 --memory 8
+colima status
+docker context ls
+```
+
+Az alapértelmezett profilhoz a `colima` Docker-környezet tartozik. Ha másik aktív, az aktuális terminálban az `export DOCKER_CONTEXT=colima` paranccsal választhatod ki. A korábbi Docker Desktop-kötetek külön környezetben maradnak.
+
+Ha a `docker compose version` vagy a `docker buildx version` ismeretlen parancsot jelez, tedd elérhetővé a hiányzó bővítményt a [Colima telepítési leírása](https://colima.run/docs/installation/) szerint. Ezek a parancsok meglévő fájlt vagy hivatkozást nem írnak felül.
+
+```bash
+mkdir -p "$HOME/.docker/cli-plugins"
+for plugin in docker-compose docker-buildx; do
+  target="$HOME/.docker/cli-plugins/$plugin"
+  if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+    ln -s "$(brew --prefix "$plugin")/bin/$plugin" "$target"
+  fi
+done
+```
+
+### Windows és WSL
+
+Indítsd el a Docker Desktopot Linux-konténerekkel, engedélyezd az adott WSL-disztribúció integrációját, majd WSL Bashból folytasd.
+
 ## Quickstart – teljes alkalmazás Docker Compose-zal
+
+### Közös indítás
+
+Új telepítésnél klónozd a repót. Meglévő példánynál lépj a projekt gyökerébe, ahol a `docker-compose.yaml` található.
+
+```bash
+git clone https://github.com/ngymarcy88/adattarolas-a-felhoben.git
+cd adattarolas-a-felhoben
+```
+
+Ellenőrizd a verziókat. A `docker version` kimenetében a **Server** résznek is meg kell jelennie. Ha az [nvm](https://github.com/nvm-sh/nvm) már telepítve van, a projekt gyökerében az `nvm install` és az `nvm use` a `.nvmrc` szerinti Node-verziót választja ki.
+
+```bash
+git rev-parse HEAD
+node --version
+docker version
+docker compose version
+docker buildx version
+```
 
 A fiókoldal **Tárhely** szakasza a használt, foglalt és teljes kvótát mutatja. Egy fájl előnézetéből lejáró megosztási link készíthető, illetve a fájl a Kukába helyezhető. A **Kuka** szakaszból 30 napig visszaállítható a fájl. A korábbi megosztási linkek érvényüket vesztik, az eredeti és a már elkészült kiskép addig is beleszámít a használt tárhelybe.
 
@@ -32,22 +113,30 @@ node scripts/init-env.mjs
 
 Ez véletlen lokális credentialökkel hozza létre az ignore-olt `.env` fájlt, kiírásuk nélkül. Meglévő fájlt nem ír felül; a szükséges mezőket az `.env.example` mutatja. Ehhez Node kell, de helyi dependency-telepítés nem szükséges.
 
-A teljes alkalmazás indítása a gyökérbeli `docker-compose.yaml` alapján:
+Válassz **egy** indítási módot. A későbbi állapotlekérdezéshez és leállításhoz is ugyanazokat a Compose-fájlokat használd.
+
+**Folytatható kis képek és felhasználói próba** (tus):
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.tus-poc.yaml config --quiet
+docker compose -f docker-compose.yaml -f docker-compose.tus-poc.yaml up -d --build --wait
+docker compose -f docker-compose.yaml -f docker-compose.tus-poc.yaml ps -a
+```
+
+**Alapkonfiguráció** (S3, tus nélkül):
 
 ```bash
 docker compose up -d --build --wait
 docker compose ps -a
 ```
 
+### Ellenőrzés
+
 A Compose felépíti a képeket és elindítja a PostgreSQL-t, MinIO-t, NestJS backendet és a buildelt Vue frontendet kiszolgáló Nginxet. A `db-migrate` egyszeri service alkalmazza a meglévő Prisma-migrációkat, a `minio-init` biztosítja a privát bucketet és az alkalmazásjogosultságot. A backend csak mindkettő sikeres lefutása után indul, a frontend megvárja a backend health-jelzését. Az egyszeri service-ek `Exited (0)` állapota normális. Nem kell külön `npm ci`, migráció vagy két dev terminál.
 
-A kis képek bájtpontosan folytatható feltöltéséhez indítsd ugyanezt a stacket a tus overlayjel. A `thumbnail-worker` mindkét konfigurációban a kisképet és a képadatokat dolgozza fel.
+A `thumbnail-worker` mindkét konfigurációban a kisképet és a képadatokat dolgozza fel. A tus változatnál a `tus-staging` szolgáltatásnak is futnia kell.
 
-```bash
-docker compose -f docker-compose.yaml -f docker-compose.tus-poc.yaml up -d --build --wait
-```
-
-Az indítás után ellenőrizd a `docker compose ps -a` eredményét az indításhoz használt ugyanazon Compose-fájlokkal. Az elfogadási próbában regisztrálj külön tesztfiókot, tölts fel egy nem érzékeny képet, nyisd meg a galériában, és ellenőrizd a kisképet és a képadatokat. [Telepítési és worker-próba](docs/04_quality/test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04)
+Az elfogadási próbában regisztrálj külön tesztfiókot, tölts fel egy nem érzékeny képet, nyisd meg a galériában, és ellenőrizd a kisképet és a képadatokat. [Telepítési és worker-próba](docs/04_quality/test_report.md#köteg-közbeni-worker-újraindítás-a-kiadásjelölten--2026-12-04)
 
 A backend a konténerben `0.0.0.0:3000` címen figyel; a host felől minden publikált port csak `127.0.0.1` címen érhető el. A DB URL kódolt hitelesítő adatai és adatbázisneve megmaradnak, csak a belső cím lesz `postgres:5432`. A backend belső storage-címe `http://minio:9000`. A böngészős API-cím továbbra is a host címe, nem a Docker-service neve. A frontendbe kizárólag a publikus `VITE_API_BASE_URL` kerül buildkor; credential és `.env` nem kerül a képek build contextjébe.
 
@@ -55,7 +144,15 @@ Nyisd meg a [frontend kezdőoldalát](http://127.0.0.1:5173). A „Regisztráci�
 
 A MinIO konzol a [9001-es porton](http://127.0.0.1:9001) érhető el a helyi `.env` `MINIO_ROOT_*` értékeivel. A backend külön `S3_*` alkalmazásazonosságot kap, kizárólag a privát buckethez; a SPA csak `VITE_API_BASE_URL` publikus konfigurációt olvas. Valós AWS/OCI-fiók nem szükséges.
 
-Állapot és leállítás, a tárolt adatok megtartásával:
+### Leállítás az adatok megtartásával
+
+A tus változathoz:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.tus-poc.yaml down
+```
+
+Az alapkonfigurációhoz:
 
 ```bash
 docker compose ps -a
@@ -63,7 +160,9 @@ docker compose logs --tail=100 backend frontend db-migrate minio-init
 docker compose down
 ```
 
-A named volume-ok megmaradnak. A `docker compose down -v` adatot töröl, ezért nem része az alap leállításnak. Már inicializált adatbázis mellett a `.env` jelszavának cseréje önmagában nem módosítja a DB-felhasználó jelszavát.
+macOS-en ezután a `colima stop` paranccsal a virtuális gépet is leállíthatod, ha más konténer már nem használja. Következő alkalommal indítsd el a `colima start` paranccsal, ellenőrizd a Docker-környezetet, majd ugyanabban a projektkönyvtárban ismételd meg a választott indítást.
+
+A névvel ellátott kötetek megmaradnak. A `docker compose down -v` adatot töröl, ezért nem része az alap leállításnak. Már inicializált adatbázis mellett a `.env` jelszavának cseréje önmagában nem módosítja a DB-felhasználó jelszavát.
 
 ## Videó feltöltése, lejátszása és letöltése
 

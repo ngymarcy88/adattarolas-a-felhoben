@@ -37,7 +37,11 @@
   "overrides": {
     "@prisma/config@7.10.1": {
       "effect": "3.22.1"
-    }
+    },
+    "test-exclude@7.0.2": {
+      "minimatch": "11.0.13"
+    },
+    "glob": "14.0.9"
   },
   "devDependencies": {
     "@uppy/aws-s3": "6.3.0",
