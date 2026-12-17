@@ -193,6 +193,33 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     if (result.transfer) receive(row, result.transfer);
     throw new UploadRequestError('UPLOAD_NOT_READY', Math.max(2000, result.retryAfterMs));
   }
+  async function finishReceived(row: MultipartRow, t: Transfer, signal: AbortSignal) {
+    if (terminal.has(t.state))
+      throw new UploadRequestError(
+        t.state === 'EXPIRED'
+          ? 'UPLOAD_EXPIRED'
+          : t.state === 'CANCELLED'
+            ? 'UPLOAD_CANCELLED'
+            : 'UPLOAD_VALIDATION_FAILED',
+      );
+    if (['STORED', 'CONFIRMING', 'SUCCEEDED'].includes(t.state)) {
+      await finish(row, signal);
+      return true;
+    }
+    if (
+      ['SEALING', 'COMPLETING', 'COMPLETE_UNKNOWN'].includes(t.state) ||
+      (t.state === 'OPEN' && t.completedBytes === row.size)
+    ) {
+      row.status = 'confirming';
+      const result = await client.complete(t.id, signal);
+      alive(signal);
+      receive(row, result.transfer);
+      if (result.pending) throw new UploadRequestError('UPLOAD_NOT_READY', Math.max(2000, result.retryAfterMs));
+      await finish(row, signal);
+      return true;
+    }
+    return false;
+  }
   async function run(row: MultipartRow, signal: AbortSignal) {
     const ctx = contexts.get(row.id)!;
     row.error = '';
@@ -243,38 +270,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     let t = await read(signal, () => client.status(row.transfer!.id, signal));
     alive(signal);
     receive(row, t);
-    if (t.state === 'SUCCEEDED') {
-      await finish(row, signal);
-      return;
-    }
-    if (terminal.has(t.state))
-      throw new UploadRequestError(
-        t.state === 'EXPIRED'
-          ? 'UPLOAD_EXPIRED'
-          : t.state === 'CANCELLED'
-            ? 'UPLOAD_CANCELLED'
-            : 'UPLOAD_VALIDATION_FAILED',
-      );
-    if (['STORED', 'CONFIRMING'].includes(t.state)) {
-      await finish(row, signal);
-      return;
-    }
-    if (['SEALING', 'COMPLETING', 'COMPLETE_UNKNOWN'].includes(t.state)) {
-      const result = await client.complete(t.id, signal);
-      alive(signal);
-      receive(row, result.transfer);
-      if (result.pending) throw new UploadRequestError('UPLOAD_NOT_READY', Math.max(2000, result.retryAfterMs));
-      await finish(row, signal);
-      return;
-    }
-    if (t.state === 'OPEN' && t.completedBytes === row.size) {
-      const result = await client.complete(t.id, signal);
-      alive(signal);
-      receive(row, result.transfer);
-      if (result.pending) throw new UploadRequestError('UPLOAD_NOT_READY', Math.max(2000, result.retryAfterMs));
-      await finish(row, signal);
-      return;
-    }
+    if (await finishReceived(row, t, signal)) return;
     if (!ctx.file) {
       row.status = 'needs-file';
       row.error = 'Válaszd ki újra az eredeti helyi fájlt a folytatáshoz.';
@@ -316,9 +312,20 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     }
     row.status = 'uploading';
     const upload = t.tusStaged ? (options.tusDriver ?? transferWithTus) : driver;
-    await upload(ctx.file, t, signal, (bytes) => {
-      if (!disposed && !signal.aborted) row.progress = Math.min(100, Math.max(0, Math.floor((bytes / row.size) * 100)));
-    });
+    try {
+      await upload(ctx.file, t, signal, (bytes) => {
+        if (!disposed && !signal.aborted)
+          row.progress = Math.min(100, Math.max(0, Math.floor((bytes / row.size) * 100)));
+      });
+    } catch (cause) {
+      // Uppy Companion discards the HTTP status and Retry-After on failed requests.
+      if (t.tusStaged || safeError(cause).code !== 'UNAVAILABLE') throw cause;
+      const observed = await read(signal, () => client.status(t.id, signal));
+      alive(signal);
+      receive(row, observed);
+      if (await finishReceived(row, observed, signal)) return;
+      throw cause;
+    }
     alive(signal);
     if (t.tusStaged) {
       row.status = 'confirming';

@@ -359,6 +359,28 @@ it('finishes a 20-file import after throttled finalization without re-uploading 
   f.batch.dispose();
 });
 
+it('recovers a throttled Uppy completion through the canonical API without another PUT', async () => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.driver.mockImplementationOnce(async (_file, t) => {
+    f.transfers.set(t.id, transfer({ id: t.id, completedBytes: 16 }));
+    throw new UploadRequestError('UNAVAILABLE');
+  });
+  f.client.complete.mockRejectedValueOnce(new UploadRequestError('RATE_LIMITED', 7000));
+  f.batch.add([image()]);
+  f.batch.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(f.batch.state.rows[0].status).toBe('waiting-rate-limit');
+  expect(f.client.complete).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(6999);
+  expect(f.client.complete).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.client.complete).toHaveBeenCalledTimes(2);
+  expect(f.batch.summary.value.success).toBe(1);
+  expect(f.driver).toHaveBeenCalledTimes(1);
+  f.batch.dispose();
+});
+
 it('bounds retries of the same admission and keeps its idempotency key', async () => {
   vi.useFakeTimers();
   const f = fixture();
