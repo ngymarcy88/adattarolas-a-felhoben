@@ -60,15 +60,16 @@ function fixture() {
       deleteMany: jest.fn(() => {
         links = [];
       }),
-      findFirst: jest.fn(
-        ({ where }) =>
-          links.find(
-            (link) =>
-              link.tokenHash === where.tokenHash &&
-              link.expiresAt > where.expiresAt.gt &&
-              file.status === where.fileObject.status,
-          ) ?? null,
-      ),
+      findFirst: jest.fn(({ where }) => {
+        const match = links.find(
+          (link) =>
+            link.tokenHash === where.tokenHash &&
+            link.expiresAt > where.expiresAt.gt &&
+            file.status === where.fileObject.status &&
+            file.deletedAt === where.fileObject.deletedAt,
+        );
+        return match ? { ...match, fileObject: file } : null;
+      }),
     },
     auditEvent: { create: jest.fn() },
     user: { findUnique: jest.fn(() => ({ usedStorageBytes: 20n, reservedStorageBytes: 9n, storageLimitBytes: 100n })) },
@@ -207,6 +208,7 @@ it('uses the same public error for expired and invalid links without issuing a r
   const created = await f.service.createShare(owner, fileId, new Date(+f.now + oneDay));
   f.links[0]!.expiresAt = new Date(+f.now - 1);
   for (const token of ['malformed', randomBytes(32).toString('base64url'), created.shareUrl.split('/').pop()!]) {
+    await expect(f.service.shareDetails(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
     await expect(f.service.redeem(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
   }
   expect(f.preview.download).not.toHaveBeenCalled();
@@ -251,5 +253,35 @@ it('rejects normalized and non-ISO share dates', () => {
   expect(shareExpiry({ expiresAt: '2026-12-10T12:00:00Z' })).toEqual(new Date('2026-12-10T12:00:00.000Z'));
   for (const expiresAt of ['2026-02-31T12:00:00Z', '2026-12-10T12:00:00', '2026-12-10']) {
     expect(() => shareExpiry({ expiresAt })).toThrow(code('VALIDATION_ERROR'));
+  }
+});
+
+it('exposes only the shared name, byte count and link expiry without signing a URL', async () => {
+  const { service, now, preview, tx } = fixture();
+  const expiresAt = new Date(+now + oneDay);
+  const created = await service.createShare(owner, fileId, expiresAt);
+  const token = created.shareUrl.split('/').pop()!;
+  await expect(service.shareDetails(token)).resolves.toEqual({ originalName: 'test.png', sizeBytes: 16, expiresAt });
+  expect(JSON.stringify(tx.shareLink.findFirst.mock.calls)).not.toContain(token);
+  expect(preview.download).not.toHaveBeenCalled();
+  await service.delete(owner, fileId);
+  await expect(service.shareDetails(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
+  await service.restore(owner, fileId);
+  await expect(service.shareDetails(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
+});
+
+it('rejects details for a non-active file or an expiry reached during lookup', async () => {
+  const f = fixture();
+  const expiry = new Date(+f.now + oneDay);
+  const { shareUrl } = await f.service.createShare(owner, fileId, expiry);
+  const token = shareUrl.split('/').pop()!;
+  f.file.status = 'PENDING';
+  await expect(f.service.shareDetails(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
+  f.file.status = 'ACTIVE';
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(+expiry);
+  try {
+    await expect(f.service.shareDetails(token)).rejects.toEqual(code('SHARE_LINK_INVALID_OR_EXPIRED'));
+  } finally {
+    clock.mockRestore();
   }
 });

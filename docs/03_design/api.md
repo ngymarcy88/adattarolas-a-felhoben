@@ -55,6 +55,7 @@ A jelenlegi scaffold a konfigurált `FRONTEND_PUBLIC_URL` origint credentiallel 
 | `POST /files/{fileId}/restore` | Core MVP | owner cookie + Origin | Restore a 30 napos retention alatt |
 | `GET /storage/usage` | Core MVP | cookie | Used, reserved, limit és elérhető kvóta |
 | `POST /files/{fileId}/share-links` | Core MVP | owner cookie + Origin | Lejáró publikus share token létrehozása |
+| `GET /shares/{token}/details` | Core MVP | publikus | Megosztott eredeti neve, mérete és a megosztás lejárata |
 | `GET /shares/{token}` | Core MVP | publikus | Share token validálása és rövid read URL |
 | `GET /health` | **Implementált scaffold** | publikus | Minimális API-liveness válasz |
 | `POST /files/{fileId}/ai-metadata-suggestions` | MVP+ | owner cookie + Origin | Explicit kép-javaslat indítása |
@@ -507,6 +508,12 @@ Csak owner és `ACTIVE` fájl engedélyezett. Siker: `201 Created`. Soft delete-
 ```
 
 A raw token 32 kriptográfiailag véletlen bájt base64url kódolása, és csak a létrehozási válaszban, illetve a felhasználónak átadott URL-ben létezik. Adatbázisba a token SHA-256 hash-e kerül. A kötelező lejárat a létrehozástól számított minimum 1 óra, maximum 7 nap.
+
+### `GET /shares/{token}/details`
+
+A vendégoldal megnyitásakor süti nélkül hívható. A válasz kizárólag `{originalName, sizeBytes, expiresAt}`. A méret egész bájt, az ISO 8601 UTC időpont a megosztás lejárata. A lekérdezés nem állít ki letöltési URL-t. A letöltéshez külön feloldás szükséges.
+
+Mindkét publikus végpont a token lenyomatát, a határidőt és a tulajdonoshoz kapcsolt fájl aktív, töröletlen állapotát ellenőrzi. Az érvénytelen, lejárt vagy visszavont link egységesen `404 SHARE_LINK_INVALID_OR_EXPIRED` választ ad. Mindkét útvonalra a publikus kéréskorlát, a `Cache-Control: no-store` és a `Referrer-Policy: no-referrer` vonatkozik.
 
 ### `GET /shares/{token}`
 

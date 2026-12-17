@@ -155,7 +155,7 @@ export class FileLifecycleService {
     });
   }
 
-  async redeem(token: string) {
+  private shareFilter(token: string) {
     if (
       token.length !== 43 ||
       !/^[A-Za-z0-9_-]+$/.test(token) ||
@@ -163,14 +163,45 @@ export class FileLifecycleService {
     ) {
       throw invalidLink();
     }
-    const tokenHash = tokenDigest(token);
-    const lookup = () =>
-      this.database(() =>
+    return {
+      tokenHash: tokenDigest(token),
+      expiresAt: { gt: new Date() },
+      fileObject: { status: 'ACTIVE', deletedAt: null },
+    } satisfies Prisma.ShareLinkWhereInput;
+  }
+
+  async shareDetails(token: string) {
+    const where = this.shareFilter(token);
+    const link = await this.database(() =>
+      this.prisma.shareLink.findFirst({
+        where,
+        select: {
+          expiresAt: true,
+          fileObject: { select: { originalName: true, sizeBytes: true, status: true, deletedAt: true } },
+        },
+      }),
+    );
+    if (
+      !link ||
+      +link.expiresAt <= Date.now() ||
+      link.fileObject.status !== 'ACTIVE' ||
+      link.fileObject.deletedAt !== null
+    )
+      throw invalidLink();
+    const { originalName, sizeBytes } = link.fileObject;
+    return { originalName, sizeBytes: Number(sizeBytes), expiresAt: link.expiresAt };
+  }
+
+  async redeem(token: string) {
+    const lookup = () => {
+      const where = this.shareFilter(token);
+      return this.database(() =>
         this.prisma.shareLink.findFirst({
-          where: { tokenHash, expiresAt: { gt: new Date() }, fileObject: { status: 'ACTIVE', deletedAt: null } },
+          where,
           select: { id: true, fileObjectId: true, createdByUserId: true, expiresAt: true },
         }),
       );
+    };
     const link = await lookup();
     if (!link) throw invalidLink();
     let access;
