@@ -14,6 +14,7 @@ import { transferWithTus } from './tus-transfer';
 export type MultipartStatus =
   | 'queued'
   | 'waiting-capacity'
+  | 'waiting-rate-limit'
   | 'hashing'
   | 'initializing'
   | 'uploading'
@@ -41,6 +42,7 @@ interface Context {
   file?: File;
   hash?: string;
   prepared?: boolean;
+  rateLimitRetries?: number;
   key: string;
 }
 interface Options {
@@ -51,6 +53,7 @@ interface Options {
   newId?: () => string;
 }
 const terminal = new Set(['REJECTED', 'CANCELLED', 'EXPIRED']);
+const MAX_RATE_LIMIT_RETRIES = 5;
 const MIN_CAPACITY_RETRY_MS = 5000;
 const closedMessage = (transfer: Transfer) =>
   transfer.reservationState === 'RELEASED'
@@ -87,7 +90,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     discovery: AbortController | undefined;
   let readTail: Promise<unknown> = Promise.resolve(),
     lastRead = 0;
-  let capacityTimer: ReturnType<typeof setTimeout> | undefined;
+  let workTimer: ReturnType<typeof setTimeout> | undefined;
   let capacityRetryAt = 0;
   let capacityProbe: string | undefined;
   const summary = computed(() => ({
@@ -326,32 +329,35 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     }
     await finish(row, signal);
   }
-  function scheduleCapacity() {
-    clearTimeout(capacityTimer);
-    if (
-      disposed ||
-      state.authRequired ||
-      state.loading ||
-      state.running >= 2 ||
-      capacityProbe ||
-      !state.rows.some((row) => row.status === 'waiting-capacity')
-    )
-      return;
-    const delay = Math.max(0, Math.max(capacityRetryAt, state.cooldownUntil) - Date.now());
-    capacityTimer = setTimeout(pump, Math.min(delay, 2_147_483_647));
+  function scheduleWork() {
+    clearTimeout(workTimer);
+    if (disposed || state.authRequired || state.loading || state.running >= 2) return;
+    const rateLimited = state.rows.some((row) => row.status === 'waiting-rate-limit' && !active.has(row.id));
+    const atCapacity =
+      !capacityProbe && state.rows.some((row) => row.status === 'waiting-capacity' && !active.has(row.id));
+    if (!rateLimited && !atCapacity) return;
+    const retryAt = rateLimited ? state.cooldownUntil : Math.max(capacityRetryAt, state.cooldownUntil);
+    workTimer = setTimeout(pump, Math.min(Math.max(0, retryAt - Date.now()), 2_147_483_647));
   }
   function pump() {
-    clearTimeout(capacityTimer);
-    if (disposed || state.authRequired || state.loading || state.cooldownUntil > Date.now()) {
-      scheduleCapacity();
+    clearTimeout(workTimer);
+    if (disposed || state.authRequired || state.loading) return;
+    if (state.cooldownUntil > Date.now()) {
+      for (const row of state.rows) {
+        if (row.status === 'queued') row.status = 'waiting-rate-limit';
+      }
+      scheduleWork();
       return;
     }
     while (state.running < 2) {
       const waiting =
         !capacityProbe && capacityRetryAt <= Date.now()
-          ? state.rows.find((row) => row.status === 'waiting-capacity')
+          ? state.rows.find((row) => row.status === 'waiting-capacity' && !active.has(row.id))
           : undefined;
-      const row = waiting ?? state.rows.find((row) => row.status === 'queued');
+      const row =
+        waiting ??
+        state.rows.find((row) => row.status === 'waiting-rate-limit' && !active.has(row.id)) ??
+        state.rows.find((row) => row.status === 'queued');
       if (!row) break;
       if (waiting) capacityProbe = row.id;
       const c = new AbortController();
@@ -384,9 +390,14 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
             row.status = 'waiting-capacity';
             return;
           }
-          if (v.code === 'RATE_LIMITED' && waiting) {
-            row.status = 'waiting-capacity';
-            return;
+          if (v.code === 'RATE_LIMITED') {
+            const context = contexts.get(row.id)!;
+            const attempts = context.rateLimitRetries ?? 0;
+            if (attempts < MAX_RATE_LIMIT_RETRIES) {
+              context.rateLimitRetries = attempts + 1;
+              row.status = 'waiting-rate-limit';
+              return;
+            }
           }
           row.status = 'error';
           row.error = v.message;
@@ -399,7 +410,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
           if (!disposed) pump();
         });
     }
-    scheduleCapacity();
+    scheduleWork();
   }
   function add(files: File[]) {
     if (disposed || state.authRequired || state.loading || state.running) return;
@@ -434,9 +445,9 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     if (!r || r.status === 'success') return;
     const c = active.get(id);
     if (c) c.abort();
-    else if (r.status === 'queued' || r.status === 'waiting-capacity') {
+    else if (r.status === 'queued' || r.status === 'waiting-capacity' || r.status === 'waiting-rate-limit') {
       r.status = 'paused';
-      scheduleCapacity();
+      scheduleWork();
     }
   }
   function pauseAll() {
@@ -455,6 +466,8 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
       r.retryAt > Date.now()
     )
       return;
+    const context = contexts.get(id);
+    if (context) context.rateLimitRetries = 0;
     r.status = 'queued';
     r.error = '';
     pump();
@@ -495,7 +508,7 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     } finally {
       if (!disposed) {
         state.loading = false;
-        scheduleCapacity();
+        scheduleWork();
       }
     }
   }
@@ -551,13 +564,13 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     } finally {
       if (!disposed) {
         state.loading = false;
-        scheduleCapacity();
+        scheduleWork();
       }
     }
   }
   function fresh() {
     if (state.running || state.loading) return;
-    clearTimeout(capacityTimer);
+    clearTimeout(workTimer);
     contexts.clear();
     state.rows = [];
     state.importId = '';
@@ -591,12 +604,12 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
     } finally {
       active.delete(id);
       state.running--;
-      scheduleCapacity();
+      scheduleWork();
     }
   }
   function dispose() {
     disposed = true;
-    clearTimeout(capacityTimer);
+    clearTimeout(workTimer);
     discovery?.abort();
     for (const c of active.values()) c.abort();
     contexts.clear();
