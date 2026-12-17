@@ -36,6 +36,7 @@ onBeforeUnmount(() => {
 });
 const labels: Record<MultipartStatus, string> = {
   queued: 'Várakozik',
+  'waiting-rate-limit': 'Várakozás automatikus folytatásra',
   'waiting-capacity': 'Várakozás szabad feltöltési helyre',
   hashing: 'Fájlazonosság ellenőrzése…',
   initializing: 'Előkészítés…',
@@ -52,7 +53,8 @@ function waitingForServer(row: MultipartRow) {
   return row.status === 'confirming' || (row.status === 'uploading' && row.progress >= 100);
 }
 const hasQueued = computed(() => state.rows.some((r) => r.status === 'queued'));
-const hasWaiting = computed(() => state.rows.some((r) => r.status === 'waiting-capacity'));
+const hasRateLimited = computed(() => state.rows.some((r) => r.status === 'waiting-rate-limit'));
+const hasWaiting = computed(() => hasRateLimited.value || state.rows.some((r) => r.status === 'waiting-capacity'));
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectionDisabled = computed(() => !!props.disabled || busy.value || state.loading || state.authRequired);
 function openFilePicker() {
@@ -144,7 +146,8 @@ function reselect(id: string, event: Event) {
       />
     </div>
     <p v-if="waits(state.cooldownUntil) > 0" role="alert" class="mt-3 text-sm text-amber-800">
-      Túl sok kérés. Kézi folytatás {{ waits(state.cooldownUntil) }} mp múlva.
+      Túl sok kérés.
+      {{ hasRateLimited ? 'Automatikus folytatás' : 'Új feltöltési kérés' }} {{ waits(state.cooldownUntil) }} mp múlva.
     </p>
     <p v-if="state.selectionError" role="alert" class="mt-3 text-sm text-amber-800">{{ state.selectionError }}</p>
     <p v-if="!state.rows.length" class="mt-6 text-sm text-slate-500">Még nem választottál fájlt.</p>
@@ -183,7 +186,10 @@ function reselect(id: string, event: Event) {
           >
             A folytatás a szerver által visszaigazolt bájttól indul.
           </p>
-          <p class="mt-2 text-sm" :aria-live="row.status === 'waiting-capacity' ? 'polite' : undefined">
+          <p
+            class="mt-2 text-sm"
+            :aria-live="['waiting-capacity', 'waiting-rate-limit'].includes(row.status) ? 'polite' : undefined"
+          >
             <template v-if="row.status === 'uploading'">
               {{
                 row.progress >= 100
@@ -229,7 +235,7 @@ function reselect(id: string, event: Event) {
             Takarítás újrapróbálása
           </button>
           <button
-            v-if="working(row.status) || row.status === 'waiting-capacity'"
+            v-if="working(row.status) || ['waiting-capacity', 'waiting-rate-limit'].includes(row.status)"
             type="button"
             @click="batch.pause(row.id)"
             :aria-label="`${row.name} szüneteltetése`"

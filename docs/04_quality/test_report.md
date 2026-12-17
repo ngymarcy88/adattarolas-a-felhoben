@@ -1,5 +1,11 @@
 # Test report
 
+## A húszfájlos köteg automatikus folytatása – 2026-12-17
+
+**PASS.** A `0a3fcde` forrásból épített elkülönített Compose-környezetben, Chrome 159.0.8154.59 böngészővel, PostgreSQL-lel és MinIO-val megismételtük az alábbi kontrollt. Új szintetikus fiókban egyetlen kötegként indítottunk húsz különböző, egyenként 14 bájtos szövegfájlt. Az Uppy véglegesítési útvonala két HTTP 429 választ adott, 20 és 18 másodperces Retry-After értékkel. A közvetlen véglegesítési API további két 429 választ adott, 17 és 15 másodperces várakozással. A köteg ezután gombnyomás nélkül befejeződött. A felület 20 sikeres fájlt mutatott. A PostgreSQL-ben 20 különböző nevű aktív fájl, 280 B használt és 0 B foglalt tárhely szerepelt. A szerveroldali limitek változatlanok.
+
+A kiegészítő Vitest-próbák a Retry-After kivárását, a módosulatlan idempotenciakulcsot, az öt automatikus kísérlet felső határát, a szüneteltetést és az oldal elhagyása utáni leállást ellenőrzik. Külön próba igazolja, hogy az Uppy által elfedett 429 után a kész rész adatküldés nélkül véglegesíthető. A böngészős kontroll az S3 multipart útvonalat használta. A tus throttlingot szimulált API-válaszokkal ellenőriztük.
+
 ## A feltöltés és a vendégoldal újratesztelése – 2026-12-17
 
 **Vizsgált forrás:** [1fd936f](https://github.com/ngymarcy88/adattarolas-a-felhoben/tree/1fd936fcc6ad4f76cfec5a82cc1b1b3cec6d348c), a [#86](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/86) és [#87](https://github.com/ngymarcy88/adattarolas-a-felhoben/pull/87) beolvasztása után. A [main ellenőrzései](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/50004539584) és a [függőségi audit](https://github.com/ngymarcy88/adattarolas-a-felhoben/actions/runs/50004539351) sikeresek. Az alábbi böngészős próbák a CI-n kívül futottak.

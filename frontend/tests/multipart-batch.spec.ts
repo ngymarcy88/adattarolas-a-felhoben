@@ -325,19 +325,91 @@ it('logout/401 stops further queued files and never emits a false success', asyn
   expect(f.batch.state.completionVersion).toBe(0);
   f.batch.dispose();
 });
-it('respects Retry-After without an automatic retry storm', async () => {
+it('finishes a 20-file import after throttled finalization without re-uploading confirmed bytes', async () => {
+  vi.useFakeTimers();
+  const f = fixture(true);
+  const confirm = f.client.confirm.getMockImplementation()!;
+  const throttled = new Set<string>();
+  f.client.complete.mockImplementation(async (id) => {
+    const stored = transfer({ id, state: 'STORED', tusStaged: true, completedBytes: 16 });
+    f.transfers.set(id, stored);
+    return { transfer: stored, pending: false, retryAfterMs: 0 };
+  });
+  f.client.confirm.mockImplementation(async (...args) => {
+    if (throttled.size < 4 && !throttled.has(args[0])) {
+      throttled.add(args[0]);
+      throw new UploadRequestError('RATE_LIMITED', 7000);
+    }
+    return confirm(...args);
+  });
+  f.batch.add(Array.from({ length: 20 }, image));
+  f.batch.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(f.batch.state.rows[0].status).toBe('waiting-rate-limit');
+  const calls = f.client.confirm.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(6999);
+  expect(f.client.confirm).toHaveBeenCalledTimes(calls);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(f.batch.summary.value).toMatchObject({ success: 20, failed: 0 });
+  expect(throttled.size).toBe(4);
+  expect(f.client.createImport).toHaveBeenCalledTimes(1);
+  expect(f.client.initiate).toHaveBeenCalledTimes(20);
+  expect(f.tusDriver).toHaveBeenCalledTimes(20);
+  expect(f.client.complete).toHaveBeenCalledTimes(20);
+  f.batch.dispose();
+});
+
+it('recovers a throttled Uppy completion through the canonical API without another PUT', async () => {
+  vi.useFakeTimers();
   const f = fixture();
-  f.client.createImport.mockRejectedValue(new UploadRequestError('RATE_LIMITED', 60000));
+  f.driver.mockImplementationOnce(async (_file, t) => {
+    f.transfers.set(t.id, transfer({ id: t.id, completedBytes: 16 }));
+    throw new UploadRequestError('UNAVAILABLE');
+  });
+  f.client.complete.mockRejectedValueOnce(new UploadRequestError('RATE_LIMITED', 7000));
+  f.batch.add([image()]);
+  f.batch.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(f.batch.state.rows[0].status).toBe('waiting-rate-limit');
+  expect(f.client.complete).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(6999);
+  expect(f.client.complete).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.client.complete).toHaveBeenCalledTimes(2);
+  expect(f.batch.summary.value.success).toBe(1);
+  expect(f.driver).toHaveBeenCalledTimes(1);
+  f.batch.dispose();
+});
+
+it('bounds retries of the same admission and keeps its idempotency key', async () => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.client.initiate.mockRejectedValue(new UploadRequestError('RATE_LIMITED', 7000));
+  f.batch.add([image()]);
+  f.batch.start();
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(f.client.initiate).toHaveBeenCalledTimes(6);
+  const attempts = f.client.initiate.mock.calls.map((args) => args.slice(0, 3));
+  expect(attempts.every((args) => JSON.stringify(args) === JSON.stringify(attempts[0]))).toBe(true);
+  expect(f.batch.summary.value.failed).toBe(1);
+  f.batch.dispose();
+});
+
+it.each(['pause', 'dispose'])('prevents scheduled retry after %s', async (action) => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.client.createImport.mockRejectedValue(new UploadRequestError('RATE_LIMITED', 7000));
   f.batch.add([image(), image(), image()]);
   f.batch.start();
-  await settled(f);
-  expect(f.client.createImport).toHaveBeenCalledTimes(1);
-  expect(f.batch.state.cooldownUntil).toBeGreaterThan(Date.now());
-  expect(f.batch.state.rows[2].status).toBe('queued');
-  f.batch.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(f.batch.state.rows.every((row) => row.status === 'waiting-rate-limit')).toBe(true);
+  if (action === 'pause') f.batch.pauseAll();
+  else f.batch.dispose();
+  await vi.advanceTimersByTimeAsync(30_000);
   expect(f.client.createImport).toHaveBeenCalledTimes(1);
   f.batch.dispose();
 });
+
 it('disposal fences out a delayed hash and does not create a durable operation', async () => {
   const f = fixture();
   let resolve!: (hash: string) => void;
