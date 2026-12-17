@@ -8,6 +8,10 @@ A [Tests munkafolyamat](../../.github/workflows/tests.yml) külön ellenőrzi a 
 
 A [helyi parancsok](../../README.md) közül az `npm test` a futtatósegéd, a backend (Jest) és a frontend (Vitest) tesztjeit indítja. A valós szolgáltatásokat és a böngészőt igénylő próbák külön futnak.
 
+## A december 17-i újrapróba
+
+A [részletes jegyzőkönyv](test_report.md#a-feltöltés-és-a-vendégoldal-újratesztelése--2026-12-17) az `1fd936f` verzión végzett Chrome-próbát, a vendéghozzáférés megszűnését és a Kuka lapozását rögzíti. A húsz kis fájlt tartalmazó kontrollköteg négy kézi folytatással fejeződött be. Az emberi résztvevők próbája még nyitott.
+
 ## A december 8-i kiadásjelölt
 
 Az [aa064a9 verzió 30 kiválasztott esete](test_report.md#a-kiadásjelölt-30-tesztesetének-összesítése--2026-12-08) a teljes tesztkészlet egy részét fedi le.
