@@ -6,6 +6,11 @@ export interface StorageUsage {
   storageLimitBytes: number;
   availableStorageBytes: number;
 }
+export interface ShareDetails {
+  originalName: string;
+  sizeBytes: number;
+  expiresAt: string;
+}
 export interface TrashFile {
   id: string;
   originalName: string;
@@ -57,6 +62,10 @@ export function createFileLifecycleClient(baseUrl: string | undefined, frontendO
       if (error instanceof FileLifecycleError) throw error;
       throw new FileLifecycleError(503);
     }
+  }
+  function sharePath(token: string) {
+    if (token.length !== 43 || !tokenFormat.test(token)) throw new FileLifecycleError(404);
+    return '/shares/' + token;
   }
   function filePath(id: string) {
     if (!uuid.test(id) || id.length !== 36) throw new FileLifecycleError(404);
@@ -127,9 +136,21 @@ export function createFileLifecycleClient(baseUrl: string | undefined, frontendO
         throw new FileLifecycleError(503);
       return { shareUrl: url.href, expiresAt: result.expiresAt };
     },
+    async shareDetails(token: string, signal: AbortSignal): Promise<ShareDetails> {
+      const { originalName, sizeBytes, expiresAt } = await request(
+        sharePath(token) + '/details',
+        signal,
+        'GET',
+        undefined,
+        true,
+      );
+      if (typeof originalName !== 'string' || !originalName.trim() || !bytes(sizeBytes) || !instant(expiresAt))
+        throw new FileLifecycleError(503);
+      if (Date.parse(expiresAt) <= Date.now()) throw new FileLifecycleError(404);
+      return { originalName, sizeBytes, expiresAt };
+    },
     async redeem(token: string, signal: AbortSignal) {
-      if (token.length !== 43 || !tokenFormat.test(token)) throw new FileLifecycleError(404);
-      const result = await request('/shares/' + token, signal, 'GET', undefined, true);
+      const result = await request(sharePath(token), signal, 'GET', undefined, true);
       if (typeof result.url !== 'string' || !instant(result.expiresAt) || Date.parse(result.expiresAt) <= Date.now())
         throw new FileLifecycleError(503);
       const url = new URL(result.url);

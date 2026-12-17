@@ -69,6 +69,14 @@ export class FileLifecycleController {
     return this.files.createShare(req.user.id, id, shareExpiry(body), req.requestId);
   }
 
+  @Get('shares/:token/details')
+  @Header('Cache-Control', 'no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @UseGuards(PublicShareGuard)
+  shareDetails(@Param('token') token: string) {
+    return this.files.shareDetails(token);
+  }
+
   @Get('shares/:token')
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')

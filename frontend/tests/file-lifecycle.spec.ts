@@ -57,3 +57,34 @@ it('does not navigate to untrusted share URLs or echo storage errors', async () 
     message: expect.not.stringContaining(token),
   });
 });
+
+it('loads guest details without credentials, a referrer or a storage grant', async () => {
+  const details = { originalName: 'nyári kép.jpg', sizeBytes: 2560, expiresAt };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ...details, url: 'unexpected', ownerId: id }));
+  vi.stubGlobal('fetch', fetch);
+  await expect(client.shareDetails(token, signal)).resolves.toEqual(details);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
+    origin + '/api/v1/shares/' + token + '/details',
+    expect.objectContaining({
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+    }),
+  );
+});
+it('rejects malformed or expired details before showing a download action', async () => {
+  const details = { originalName: 'file.png', sizeBytes: 48, expiresAt };
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  await expect(client.shareDetails('bad', signal)).rejects.toHaveProperty('status', 404);
+  expect(fetch).not.toHaveBeenCalled();
+  for (const patch of [{ sizeBytes: -1 }, { sizeBytes: 0.1 }, { originalName: ' ' }, { expiresAt: 'invalid' }]) {
+    fetch.mockResolvedValueOnce(Response.json({ ...details, ...patch }));
+    await expect(client.shareDetails(token, signal)).rejects.toHaveProperty('status', 503);
+  }
+  fetch.mockResolvedValueOnce(Response.json({ ...details, expiresAt: '2000-01-01T00:00:00.000Z' }));
+  await expect(client.shareDetails(token, signal)).rejects.toHaveProperty('status', 404);
+});

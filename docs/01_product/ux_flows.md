@@ -207,3 +207,7 @@ Az állapotellenőrzés előbb lekéri a szerverállapotot. Ha maradt feltölten
 A galéria a fájlrekord létrehozásának idejét a feltöltéshez köti. A kép készítési ideje az előnézetben külön adat. A feltöltő, a galéria és a kvótapanel azonos egységekkel és kerekítéssel jelzi a méreteket. A kötegben a lezárt, a helyben elutasított és a hibás sorok külön számítanak. A böngésző átviteli százaléka becslés. Az elküldés után a felület jelzi, ha még vár a szerverre. A siker feltétele a szerver által igazolt véglegesítés.
 
 A megosztás megnyitása az időtartamra viszi a fókuszt, a link elkészültekor a másolásra. A vendégoldal a letöltés böngészőnek átadását jelzi. A Kuka címe a betöltött elemek számát mutatja, további oldal esetén pluszjellel. Amíg a lista frissül vagy hibás, a címben nincs darabszám.
+
+## Megosztott fájl megnyitása vendégként
+
+A vendég bejelentkezés nélkül ellenőrizheti az eredeti fájl nevét, méretét és a megosztás helyi idő szerinti lejáratát. A fájl letöltése gomb csak sikeres adatlekérés után jelenik meg. A letöltés új jogosultság-ellenőrzéssel indul. Linkváltáskor, lejáratkor és az érvénytelen linket jelző válasznál a korábbi adatok eltűnnek. Átmeneti hiba után a lekérdezés újrapróbálható.
