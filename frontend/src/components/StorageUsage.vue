@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatBytes } from '../format-bytes';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { fileLifecycleClient, FileLifecycleError, type StorageUsage } from '../api/file-lifecycle';
 import { calculateQuotaRatios } from '../storage-quota';
@@ -25,12 +26,6 @@ const quotaRatios = computed(() =>
   usage.value && usage.value.storageLimitBytes > 0 ? calculateQuotaRatios(usage.value) : undefined,
 );
 const formatter = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
-function display(bytes: number) {
-  if (bytes >= 1024 ** 3) return formatter.format(bytes / 1024 ** 3) + ' GiB';
-  if (bytes >= 1024 ** 2) return formatter.format(bytes / 1024 ** 2) + ' MiB';
-  if (bytes >= 1024) return formatter.format(bytes / 1024) + ' KiB';
-  return formatter.format(bytes) + ' B';
-}
 async function load() {
   clearTimeout(timer);
   if (!active || !visible) return;
@@ -109,11 +104,11 @@ onBeforeUnmount(() => {
           ></span>
           {{ field.label }}
         </dt>
-        <dd class="font-semibold" :title="formatter.format(field.bytes) + ' bájt'">{{ display(field.bytes) }}</dd>
+        <dd class="font-semibold" :title="formatter.format(field.bytes) + ' bájt'">{{ formatBytes(field.bytes) }}</dd>
       </div>
       <div v-if="usage" class="sr-only">
         <dt>Szabad tárhely</dt>
-        <dd>{{ display(usage.availableStorageBytes) }}</dd>
+        <dd>{{ formatBytes(usage.availableStorageBytes) }}</dd>
       </div>
     </dl>
     <p v-else-if="!error" role="status" class="mt-2 text-sm text-slate-600">Tárhelyadatok betöltése…</p>

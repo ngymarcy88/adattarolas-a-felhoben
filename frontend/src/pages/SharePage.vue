@@ -5,6 +5,7 @@ import { fileLifecycleClient, FileLifecycleError } from '../api/file-lifecycle';
 
 const route = useRoute();
 const busy = ref(false);
+const started = ref(false);
 const error = ref('');
 let request: AbortController | undefined;
 watch(
@@ -12,6 +13,7 @@ watch(
   () => {
     request?.abort();
     request = undefined;
+    started.value = false;
     busy.value = false;
     error.value = '';
   },
@@ -20,6 +22,7 @@ async function download() {
   if (busy.value || typeof route.params.token !== 'string') return;
   const controller = new AbortController();
   request = controller;
+  started.value = false;
   busy.value = true;
   error.value = '';
   try {
@@ -29,6 +32,7 @@ async function download() {
     link.href = access.url;
     link.rel = 'noreferrer';
     link.click();
+    started.value = true;
   } catch (failure) {
     if (controller.signal.aborted) return;
     error.value =
@@ -55,6 +59,7 @@ onBeforeUnmount(() => request?.abort());
       >
         {{ busy ? 'Letöltés előkészítése…' : 'Fájl letöltése' }}
       </button>
+      <p v-if="started" role="status" class="mt-3 text-emerald-800">A letöltést elindítottuk a böngészőben.</p>
       <p v-if="error" role="alert" class="mt-3 text-red-700">{{ error }}</p>
     </section>
   </main>

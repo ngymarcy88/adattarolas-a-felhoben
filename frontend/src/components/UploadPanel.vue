@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { formatBytes } from '../format-bytes';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import UploadProcessingStatus from './UploadProcessingStatus.vue';
-import { createMultipartBatch, type MultipartStatus } from '../upload/multipart-batch';
+import { createMultipartBatch, type MultipartStatus, type MultipartRow } from '../upload/multipart-batch';
 const props = defineProps<{ ownerId: string; disabled?: boolean }>();
 const emit = defineEmits<{ busy: [value: boolean]; completed: [ownerId: string] }>();
 const batch = createMultipartBatch();
@@ -38,7 +39,7 @@ const labels: Record<MultipartStatus, string> = {
   'waiting-capacity': 'Várakozás szabad feltöltési helyre',
   hashing: 'Fájlazonosság ellenőrzése…',
   initializing: 'Előkészítés…',
-  uploading: 'Feltöltés…',
+  uploading: 'Adatküldés (becsült)',
   confirming: 'Ellenőrzés és véglegesítés…',
   success: 'Sikeresen feltöltve',
   error: 'Nem sikerült',
@@ -47,6 +48,9 @@ const labels: Record<MultipartStatus, string> = {
   'needs-file': 'Folytatható feltöltés',
   cancelled: 'Lezárva',
 };
+function waitingForServer(row: MultipartRow) {
+  return row.status === 'confirming' || (row.status === 'uploading' && row.progress >= 100);
+}
 const hasQueued = computed(() => state.rows.some((r) => r.status === 'queued'));
 const hasWaiting = computed(() => state.rows.some((r) => r.status === 'waiting-capacity'));
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -60,8 +64,6 @@ function openFilePicker() {
 defineExpose({ openFilePicker, selectionDisabled });
 const working = (s: MultipartStatus) => ['hashing', 'initializing', 'uploading', 'confirming'].includes(s);
 const waits = (at: number) => Math.max(0, Math.ceil((at - now.value) / 1000));
-const size = (bytes: number) =>
-  bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KiB` : `${(bytes / 1048576).toFixed(1)} MiB`;
 function select(event: Event) {
   const input = event.target as HTMLInputElement;
   batch.add(Array.from(input.files ?? []));
@@ -148,7 +150,10 @@ function reselect(id: string, event: Event) {
     <p v-if="!state.rows.length" class="mt-6 text-sm text-slate-500">Még nem választottál fájlt.</p>
     <div v-else class="mt-5">
       <p role="status" aria-live="polite">
-        {{ summary.success }} / {{ summary.total }} sikeres · {{ summary.failed }} hibás
+        {{ summary.total }} fájl · {{ summary.success }} sikeres
+        <span v-if="summary.rejected"> · {{ summary.rejected }} elutasított</span>
+        <span v-if="summary.cancelled"> · {{ summary.cancelled }} lezárt</span>
+        · {{ summary.failed }} hibás
       </p>
       <button
         type="button"
@@ -169,20 +174,32 @@ function reselect(id: string, event: Event) {
       <ul class="mt-5 space-y-3" aria-label="Kiválasztott fájlok">
         <li v-for="row in state.rows" :key="row.id" class="rounded-2xl border p-4" :aria-busy="working(row.status)">
           <p class="break-all font-medium">
-            {{ row.name }} <span class="text-xs text-slate-500">{{ size(row.size) }}</span>
+            {{ row.name }} <span class="text-xs text-slate-500">{{ formatBytes(row.size) }}</span>
           </p>
           <p v-if="row.notice" class="mt-2 text-sm text-indigo-700">{{ row.notice }}</p>
           <p
             v-if="row.transfer?.tusStaged && !['success', 'cancelled'].includes(row.status)"
             class="mt-2 text-xs text-slate-600"
           >
-            A tus próba a szerveren megmaradt bájtoktól folytatódik.
+            A folytatás a szerver által visszaigazolt bájttól indul.
           </p>
           <p class="mt-2 text-sm" :aria-live="row.status === 'waiting-capacity' ? 'polite' : undefined">
-            {{ labels[row.status] }}<span v-if="row.status === 'uploading'"> {{ row.progress }}%</span>
+            <template v-if="row.status === 'uploading'">
+              {{
+                row.progress >= 100
+                  ? 'Adatok elküldve, várakozás a szerverre…'
+                  : labels.uploading + ': ' + row.progress + '%'
+              }}
+            </template>
+            <template v-else>{{ labels[row.status] }}</template>
           </p>
           <progress
-            :value="row.progress"
+            v-if="
+              row.status === 'success' ||
+              waitingForServer(row) ||
+              (row.progress < 100 && (row.status === 'uploading' || row.progress > 0))
+            "
+            :value="waitingForServer(row) ? undefined : row.progress"
             max="100"
             :aria-label="`${row.name} átvitele`"
             class="mt-2 h-2 w-full accent-indigo-600"

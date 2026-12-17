@@ -50,7 +50,7 @@ describe('Metadata gallery templates (isolated SSR, not browser evidence)', () =
     expect(html).toContain('datetime="2026-10-28T10:00:00.000Z"');
     expect(html).toContain('1 betöltött fájl');
     expect(html).toContain('aria-label="Saját fájlok"');
-    expect(html).toContain('Létrehozva');
+    expect(html).toContain('Feltöltve');
     expect(client.list).not.toHaveBeenCalled();
   });
   it('keeps cards during page loading and disables more requests', async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { fileLifecycleClient, FileLifecycleError } from '../api/file-lifecycle';
 
 const props = defineProps<{ fileId: string; disabled?: boolean }>();
@@ -10,6 +10,22 @@ const duration = ref(24);
 const error = ref('');
 const link = ref<{ shareUrl: string; expiresAt: string }>();
 const copied = ref(false);
+const shareTrigger = ref<HTMLButtonElement>();
+const sharePanel = ref<HTMLFormElement>();
+const durationField = ref<HTMLSelectElement>();
+const copyButton = ref<HTMLButtonElement>();
+watch(
+  [action, link],
+  ([current, result], [previous]) => {
+    if (current === 'share') {
+      sharePanel.value?.scrollIntoView({ block: 'nearest' });
+      (result ? copyButton : durationField).value?.focus();
+    } else if (previous === 'share' && !current) {
+      shareTrigger.value?.focus();
+    }
+  },
+  { flush: 'post' },
+);
 let request: AbortController | undefined;
 
 function choose(next: 'share' | 'delete' | undefined) {
@@ -43,6 +59,8 @@ async function submit() {
 }
 async function copy() {
   if (!link.value) return;
+  copied.value = false;
+  error.value = '';
   try {
     await navigator.clipboard.writeText(link.value.shareUrl);
     copied.value = true;
@@ -57,6 +75,7 @@ onBeforeUnmount(() => request?.abort());
   <div class="mt-4">
     <div class="flex flex-wrap gap-2">
       <button
+        ref="shareTrigger"
         type="button"
         class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
         :disabled="disabled || busy"
@@ -73,7 +92,12 @@ onBeforeUnmount(() => request?.abort());
         Kukába helyezés
       </button>
     </div>
-    <form v-if="action" class="mt-3 space-y-3 rounded-xl bg-slate-50 p-4 text-sm" @submit.prevent="submit">
+    <form
+      v-if="action"
+      ref="sharePanel"
+      class="mt-3 space-y-3 rounded-xl bg-slate-50 p-4 text-sm"
+      @submit.prevent="submit"
+    >
       <template v-if="action === 'delete'">
         <p>A fájl 30 napig visszaállítható. A megosztási linkjei érvényüket vesztik.</p>
         <button
@@ -93,12 +117,18 @@ onBeforeUnmount(() => request?.abort());
           class="w-full rounded-lg border border-slate-300 bg-white p-2"
         />
         <p>Lejárat: {{ new Date(link.expiresAt).toLocaleString('hu-HU') }}</p>
-        <button type="button" class="underline" @click="copy">Link másolása</button>
+        <button ref="copyButton" type="button" class="underline" @click="copy">Link másolása</button>
         <p v-if="copied" role="status">A link a vágólapra került.</p>
       </template>
       <template v-else>
         <label for="share-duration" class="block font-semibold">A link érvényessége</label>
-        <select id="share-duration" v-model="duration" :disabled="busy" class="rounded-lg border border-slate-300 p-2">
+        <select
+          ref="durationField"
+          id="share-duration"
+          v-model="duration"
+          :disabled="busy"
+          class="rounded-lg border border-slate-300 p-2"
+        >
           <option :value="2">2 óra</option>
           <option :value="24">1 nap</option>
           <option :value="72">3 nap</option>

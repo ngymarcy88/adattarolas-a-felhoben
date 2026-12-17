@@ -1,3 +1,4 @@
+import * as bytes from '../src/format-bytes';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import * as galleryState from '../src/gallery/state';
@@ -12,6 +13,7 @@ import { clientComponent, componentModule, renderer, hostNode } from './helpers/
 import * as fileTypes from '../src/file-content-type';
 const image = clientComponent('GalleryImage', {});
 const card = clientComponent('GalleryCard', {
+  '../format-bytes': bytes,
   '../file-content-type': fileTypes,
   '../gallery/modal': modal,
   './GalleryImage.vue': componentModule(image),
