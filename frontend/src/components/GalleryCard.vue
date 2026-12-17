@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatBytes } from '../format-bytes';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { GalleryFile } from '../api/gallery';
 import type { Previews } from '../gallery/previews';
@@ -67,12 +68,6 @@ onMounted(() => {
 onBeforeUnmount(() => unobserve?.());
 const date = (value: string) =>
   new Intl.DateTimeFormat('hu-HU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-function size(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const unit = bytes < 1048576 ? 'KiB' : bytes < 1073741824 ? 'MiB' : 'GiB';
-  const divisor = unit === 'KiB' ? 1024 : unit === 'MiB' ? 1048576 : 1073741824;
-  return `${new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 }).format(bytes / divisor)} ${unit}`;
-}
 </script>
 <template>
   <li class="min-w-0 rounded-2xl border border-slate-200 p-4">
@@ -148,10 +143,10 @@ function size(bytes: number) {
     <dl class="mt-4 space-y-2 text-sm">
       <div>
         <dt class="text-slate-500">Méret</dt>
-        <dd class="font-medium">{{ size(file.sizeBytes) }}</dd>
+        <dd class="font-medium">{{ formatBytes(file.sizeBytes) }}</dd>
       </div>
       <div>
-        <dt class="text-slate-500">Létrehozva</dt>
+        <dt class="text-slate-500">Feltöltve</dt>
         <dd>
           <time :datetime="file.createdAt">{{ date(file.createdAt) }}</time>
         </dd>

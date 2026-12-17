@@ -70,7 +70,9 @@ onBeforeUnmount(() => {
 
 <template>
   <details class="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-    <summary class="cursor-pointer text-lg font-semibold">Kuka</summary>
+    <summary class="cursor-pointer text-lg font-semibold">
+      Kuka<span v-if="ready && !loading && !error"> ({{ items.length }}{{ cursor ? '+' : '' }})</span>
+    </summary>
     <p class="mt-3 text-sm text-slate-600">A fájlok a törléstől számítva 30 napig visszaállíthatók.</p>
     <p v-if="error" role="alert" class="mt-2 text-red-700">{{ error }}</p>
     <p v-if="loading" role="status" class="mt-2 text-sm text-slate-600">A Kuka frissítése…</p>

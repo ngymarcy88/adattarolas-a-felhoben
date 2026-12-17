@@ -93,7 +93,9 @@ export function createMultipartBatch(client: MultipartClient = multipartClient, 
   const summary = computed(() => ({
     total: state.rows.length,
     success: state.rows.filter((r) => r.status === 'success').length,
-    failed: state.rows.filter((r) => r.status === 'error' || r.status === 'rejected').length,
+    failed: state.rows.filter((r) => r.status === 'error').length,
+    rejected: state.rows.filter((r) => r.status === 'rejected').length,
+    cancelled: state.rows.filter((r) => r.status === 'cancelled').length,
   }));
   const busy = computed(() => state.running > 0);
   function alive(signal: AbortSignal) {

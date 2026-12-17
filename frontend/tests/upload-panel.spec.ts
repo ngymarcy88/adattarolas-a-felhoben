@@ -68,7 +68,7 @@ it('renders pending confirm independently of ACTIVE success and keeps gallery gu
   Object.assign(f.batch.state.rows[1], { status: 'confirming' });
   vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
   const html = await render();
-  expect(html).toContain('1 / 2 sikeres');
+  expect(html).toContain('2 fájl · 1 sikeres');
   expect(html).toContain('Ellenőrzés és véglegesítés…');
   expect(html).toContain('A galéria automatikus frissítést kér.');
   expect(html).toContain('Feldolgozás ellenőrzése');
@@ -102,7 +102,35 @@ it('keeps the validation reason and offers only cancellation for a locally rejec
   vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
   const html = await render();
   expect(html).toContain('Üres fájl nem tölthető fel.');
+  expect(html).toContain('1 elutasított');
+  expect(html).toContain('0 B');
+  await f.batch.cancel(f.batch.state.rows[0].id);
+  const closed = await render();
+  expect(closed).toContain('1 lezárt');
+  expect(closed).not.toContain('1 elutasított');
   expect(html).toContain('Végleges megszakítás');
   expect(html).not.toContain('Folytatás / állapotellenőrzés');
+  f.batch.dispose();
+});
+
+it('separates local transfer completion from server confirmation', async () => {
+  const f = fixture();
+  f.batch.add([image()]);
+  const row = f.batch.state.rows[0];
+  Object.assign(row, { status: 'uploading', progress: 100, size: 48 });
+  vi.spyOn(batches, 'createMultipartBatch').mockReturnValue(f.batch);
+  const sent = await render();
+  expect(sent).toContain('48 B');
+  expect(sent).toContain('várakozás a szerverre');
+  expect(sent).not.toContain('100%');
+  expect(sent).not.toContain('value="100"');
+  row.status = 'confirming';
+  const pending = await render();
+  expect(pending).toContain('Ellenőrzés és véglegesítés');
+  expect(pending).not.toContain('value="100"');
+  row.status = 'success';
+  const done = await render();
+  expect(done).toContain('value="100"');
+  expect(done).toContain('Sikeresen feltöltve');
   f.batch.dispose();
 });

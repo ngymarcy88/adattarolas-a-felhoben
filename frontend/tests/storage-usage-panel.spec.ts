@@ -1,3 +1,4 @@
+import * as bytes from '../src/format-bytes';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import * as quota from '../src/storage-quota';
@@ -5,6 +6,7 @@ import { clientComponent, hostNode, renderer, type HostNode } from './helpers/cl
 
 const readUsage = vi.fn();
 const panel = clientComponent('StorageUsage', {
+  '../format-bytes': bytes,
   '../api/file-lifecycle': { fileLifecycleClient: { usage: readUsage } },
   '../storage-quota': quota,
 });

@@ -201,3 +201,9 @@ A processor-retry egyszerre legfeljebb egy kézi kérés; elveszett/megszakadt v
 ## Feltöltés folytatási és feldolgozási visszajelzése
 
 Az állapotellenőrzés előbb lekéri a szerverállapotot. Ha maradt feltöltendő adat, és az eredeti fájl nincs a böngészőben, a sor megnevezi a következő lépést. A már teljesen átvett fájl helyi példány nélkül is véglegesíthető. A feltöltőpanelen az eltárolt képfájlok mellett a Feldolgozás ellenőrzése gomb külön mutatja a kiskép és a képadatok állapotát. A sikeres tárolás után is lehet feldolgozási hiba. Az üres fájl kiválasztását a panel elutasítja. Az elutasított sor megőrzi a hiba okát, és csak lezárható. A köteg érvényes fájljai külön indíthatók.
+
+## A feltöltés, megosztás és visszaállítás visszajelzései
+
+A galéria a fájlrekord létrehozásának idejét a feltöltéshez köti. A kép készítési ideje az előnézetben külön adat. A feltöltő, a galéria és a kvótapanel azonos egységekkel és kerekítéssel jelzi a méreteket. A kötegben a lezárt, a helyben elutasított és a hibás sorok külön számítanak. A böngésző átviteli százaléka becslés. Az elküldés után a felület jelzi, ha még vár a szerverre. A siker feltétele a szerver által igazolt véglegesítés.
+
+A megosztás megnyitása az időtartamra viszi a fókuszt, a link elkészültekor a másolásra. A vendégoldal a letöltés böngészőnek átadását jelzi. A Kuka címe a betöltött elemek számát mutatja, további oldal esetén pluszjellel. Amíg a lista frissül vagy hibás, a címben nincs darabszám.

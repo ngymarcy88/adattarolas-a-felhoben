@@ -395,7 +395,7 @@ it('keeps a locally rejected file from queuing itself or starting a waiting file
   const f = fixture();
   f.batch.add([new File([], 'empty.png', { type: 'image/png' }), image()]);
   const [rejected, waiting] = f.batch.state.rows;
-  expect(f.batch.summary.value.failed).toBe(1);
+  expect(f.batch.summary.value).toMatchObject({ failed: 0, rejected: 1, cancelled: 0 });
 
   f.batch.retry(rejected.id);
   f.batch.attach(rejected.id, image());
@@ -405,6 +405,7 @@ it('keeps a locally rejected file from queuing itself or starting a waiting file
   await f.batch.cancel(rejected.id);
   await settled(f);
   expect(rejected.status).toBe('cancelled');
+  expect(f.batch.summary.value).toMatchObject({ failed: 0, rejected: 0, cancelled: 1 });
   expect(waiting.status).toBe('queued');
   expect(f.client.createImport).not.toHaveBeenCalled();
   expect(f.driver).not.toHaveBeenCalled();
